@@ -1,0 +1,214 @@
+# 太陽系 3D 投影專案企劃書（React Three Fiber）
+
+Dec 5, 2026 · @Tony
+
+## 專案概述
+
+本專案用 React Three Fiber（R3F）做一個瀏覽器裡可互動的太陽系 3D 投影：行星位置取自 NASA/JPL 公開資料，可拖動時間軸、切換比例、點選天體聚焦。定位是個人技術摸索，重點在把「天文資料 → 座標轉換 → WebGL 呈現」整條路走通。
+
+**目標**
+
+- 八大行星在任意日期（1800–2050 年）的位置與 JPL 資料一致，誤差在 JPL 公告範圍內
+- 60 fps 下可流暢縮放、從太陽系全景飛到單一行星
+- 程式結構清楚，之後能加入月球、矮行星、彗星與探測器軌跡
+
+**受眾**：開發者本人與對天文視覺化有興趣的訪客，桌機瀏覽器為主，手機可瀏覽但不特別最佳化。
+
+**成功的樣子**：打開頁面看到今天的行星排列；拖動時間軸，火星逆行、行星會合都看得出來；點地球，鏡頭平滑飛過去，近看不抖動。
+
+## 範圍
+
+MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度或非行星天體的功能放到第二階段。
+
+| 功能 | MVP | 第二階段 |
+| --- | --- | --- |
+| 太陽 + 八大行星位置（JPL 克卜勒近似） | ✓ |  |
+| 軌道線（依軌道根數畫一整圈） | ✓ |  |
+| 時間軸：播放、暫停、倍速、跳到指定日期 | ✓ |  |
+| 點選天體聚焦、鏡頭平滑飛行 | ✓ |  |
+| 天體名稱標籤 | ✓ |  |
+| 縮放模式：示意比例 / 真實比例 | ✓ |  |
+| 行星貼圖（NASA 3D Resources） | ✓ |  |
+| 行星自轉軸傾角與自轉 |  | ✓ |
+| 月球、伽利略衛星（Horizons 預抓資料） |  | ✓ |
+| 冥王星、穀神星、哈雷彗星等小天體 |  | ✓ |
+| 探測器軌跡（如 Voyager、New Horizons） |  | ✓ |
+| URL 分享狀態（日期、聚焦對象、比例） |  | ✓ |
+
+**不做**：即時呼叫 Horizons（改為建置時預抓）、恆星星表與星座、VR/AR、後端伺服器。
+
+## 資料來源與資料管線
+
+MVP 用 JPL 公布的克卜勒近似根數在前端即時算位置，不需網路；第二階段的衛星與小天體改由建置腳本預先向 Horizons 抓狀態向量，存成靜態 JSON。
+
+| 來源 | 用途 | 格式與取得方式 | 精度與限制 |
+| --- | --- | --- | --- |
+| [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html) | MVP 八大行星位置與軌道線 | 根數表抄進 `src/data/elements.ts`，前端計算 | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
+| [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | 第二階段衛星、小天體、探測器；MVP 驗證用基準 | `EPHEM_TYPE=VECTORS`，建置時抓取，輸出 JSON | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段 |
+| [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley） | 建置腳本呼叫 | — |
+| [NASA 3D Resources](https://science.nasa.gov/3d-resources/) | 行星貼圖、探測器 GLB 模型 | 下載後放 `public/textures`、`public/models` | 遵守 NASA 媒體使用準則 |
+
+**Horizons 預抓管線（第二階段）**
+
+1. `scripts/fetch-ephemeris.ts` 讀取設定檔：天體 ID、時間範圍、步長
+2. 呼叫 Horizons：`CENTER='500@10'`、`REF_PLANE='ECLIPTIC'`、`OUT_UNITS='AU-D'`、`VEC_TABLE='2'`、`CSV_FORMAT='YES'`
+3. 解析 `$$SOE`…`$$EOE` 之間的 CSV 行，取 JDTDB、X、Y、Z、VX、VY、VZ
+4. 依天體寫成 `public/ephemeris/<id>.json`（`Float64Array` 可轉成 base64 以縮小體積）
+5. 前端依當前 JD 找到前後兩筆，用位置加速度做 Hermite 內插
+
+衛星以母行星為中心抓（例如月球 `CENTER='500@399'`），在場景中掛在母行星底下，避免與日心座標相減造成精度損失。
+
+## 座標、時間與尺度設計
+
+所有天文計算在 JS 端以 float64 的 J2000 黃道座標（單位 AU）進行，只在最後一步轉成 three.js 座標並減去鏡頭焦點位置，才交給 GPU。
+
+**座標轉換**
+
+J2000 黃道座標是右手系、Z 指向黃北極；three.js 是右手系、Y 朝上。兩者只差繞 X 軸 −90° 的一次旋轉，不需翻轉任何軸：
+
+```latex
+(x,\ y,\ z)_{\text{ecliptic}} \;\rightarrow\; (x,\ z,\ -y)_{\text{three.js}}
+```
+
+實作上在 R3F 場景根部放一個 `<group rotation={[-Math.PI / 2, 0, 0]}>`，其下所有天體直接使用黃道座標。燈光、glTF 模型與 helper 維持 three.js 預設的 Y-up，不受影響。
+
+**時間**
+
+全域時間以儒略日（JD）的數字保存。JS `Date` 的毫秒值換算如下，T 為 JPL 近似公式使用的 J2000 起算世紀數：
+
+```latex
+\mathrm{JD} = \frac{\text{ms}}{86400000} + 2440587.5 \qquad T = \frac{\mathrm{JD} - 2451545.0}{36525}
+```
+
+JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP 直接以 UTC 代入。
+
+**尺度與精度**
+
+- 單位：1 world unit = 1 AU。
+- 精度：GPU 只有 float32，地球距離處解析度約十幾公里、海王星處約數百公里。採 floating origin：每幀在 `useFrame` 內把天體 float64 位置減去焦點位置後才寫入 `mesh.position`，鏡頭附近的座標永遠接近 0。
+- 深度：`<Canvas gl={{ logarithmicDepthBuffer: true }}>` 處理 near/far 跨度；若效能吃緊，改為依縮放層級動態調整 `camera.near` / `camera.far`。
+
+| 縮放模式 | 行星半徑 | 軌道距離 | 用途 |
+| --- | --- | --- | --- |
+| 示意比例（預設） | 真實半徑 × 約 1,000–3,000，並設最小像素尺寸 | 真實 AU | 看清排列與運行 |
+| 真實比例 | 真實半徑 | 真實 AU | 體會尺度，靠標籤找行星 |
+
+示意比例的倍率在實作時調到「內行星不互相重疊」為止，介面上明示「非真實比例」。
+
+## 技術架構
+
+架構分成四層：DOM 介面只改 Zustand store；`astro/` 是不依賴 React 與 three 的純函式；R3F 場景在 `useFrame` 內讀 store、呼叫 `astro/`，直接改 mesh，整個播放過程不觸發 React render。
+
+&#91;embedded content: 執行時架構 · 資料、狀態、計算、呈現四層\]
+
+UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立測試。
+
+**元件樹**
+
+```tsx
+<App>
+  <Canvas gl={{ logarithmicDepthBuffer: true }}>
+    <Suspense fallback={null}>
+      <SolarSystemRoot>          {/* group rotation [-π/2, 0, 0] */}
+        <OriginShift>            {/* position = −焦點，每幀更新 */}
+          <Sun />
+          <Planet id="earth" />    {/* ×8，useFrame 寫 position */}
+          <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
+          <Label id="earth" />     {/* ×8，drei <Html> */}
+        </OriginShift>
+      </SolarSystemRoot>
+    </Suspense>
+    <CameraRig />                {/* drei <CameraControls>，聚焦飛行 */}
+    <TimeTicker />               {/* useFrame 依倍速推進 JD */}
+  </Canvas>
+  <Timeline /> <Hud /> <ScaleToggle />
+</App>
+```
+
+**依賴套件**（版本以實作當下的穩定版為準，R3F 主版本須與 React 主版本相符）
+
+| 套件 | 用途 |
+| --- | --- |
+| `react`、`react-dom` | UI 框架 |
+| `three` | WebGL 渲染核心 |
+| `@react-three/fiber` | 以 React 元件描述 three.js 場景 |
+| `@react-three/drei` | `CameraControls`、`Line`、`Html`、`useTexture`；`StatsGl` 做效能量測（驗收 60 fps） |
+| `zustand` | 全域狀態；`useFrame` 內以 `getState()` 讀取 |
+| `leva` | 開發期面板，調整示意比例倍率 |
+| `vite`、`typescript`、`vitest` | 建置、型別、單元測試 |
+| `astronomy-engine` | 僅測試使用：驗收時交叉比對行星方向（devDependency） |
+
+**目錄結構**
+
+```
+src/
+  astro/    elements.ts  kepler.ts  time.ts  frames.ts  hermite.ts
+  state/    store.ts
+  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx
+  ui/       Timeline.tsx  Hud.tsx  ScaleToggle.tsx
+scripts/    fetch-ephemeris.ts
+public/     textures/  ephemeris/
+tests/      positions.test.ts
+```
+
+`astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
+
+## 里程碑與時程
+
+以業餘投入估計，約 5 週完成 MVP、8 週完成第一波擴充；每個關卡未過不進下一階段。
+
+&#91;embedded content: 里程碑 · 4 個階段、3 道關卡\]
+
+關卡 G1 與 G2 先把精度與效能風險排除，功能開發從第 4 週才開始。
+
+## 風險與對策
+
+最大的風險是精度與效能互相拉扯：開對數深度緩衝解決 z-fighting，但會拖慢畫面；兩者都要在第 1 階段就用最小場景驗證。
+
+| 風險 | 影響 | 對策 |
+| --- | --- | --- |
+| float32 精度不足，近看行星或衛星時抖動 | 聚焦體驗破功 | floating origin；衛星掛在母行星的 group 底下，用相對座標 |
+| `logarithmicDepthBuffer` 拖慢效能 | 低階裝置掉幀 | 先量 fps；不夠時改為依縮放層級動態調整 near/far |
+| 在 `useFrame` 內 `setState` 造成每幀 React 重繪 | 卡頓 | 時間存在 Zustand，`useFrame` 內用 `getState()` 讀，直接改 ref，不觸發 render |
+| 座標系混用（黃道 vs 赤道、日心 vs 質心） | 軌道傾斜約 23.4° 或位移 | 全專案固定日心黃道座標；資料載入時斷言檢查參考平面 |
+| 克卜勒近似超出 1800–2050 年仍被使用 | 位置誤差變大 | 時間軸預設限制在該區間；超出時改用 3000 BC–3000 AD 的根數表並在 UI 標示精度下降 |
+| Horizons 瀏覽器跨域（CORS）不確定 | 前端無法直接呼叫 | 一律在建置時預抓，前端只讀靜態 JSON |
+| 高解析貼圖過大 | 首次載入慢 | 先用 2K 貼圖；用 `Suspense` 先顯示純色球體，貼圖載入後替換 |
+| R3F 與 React 主版本不相容 | 安裝失敗或執行錯誤 | 依 R3F 文件，選用與 React 主版本相符的 R3F 版本，並鎖定 lockfile |
+
+## 驗收標準
+
+MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚焦地球不抖動。位置驗證寫成 Vitest 單元測試，以 Horizons 向量為基準。
+
+- [ ] 測試日期 2000-01-01、2026-12-05、2050-01-01：八大行星日心距離誤差不超過 JPL 1800–2050 誤差表（例：火星 ≤ 25,000 km、木星 ≤ 600,000 km）
+- [ ] 同一批日期以 `astronomy-engine` 交叉比對，方向差不超過 1 角分
+- [ ] 預設開啟時的行星排列與 NASA's Eyes on the Solar System 同日畫面目視一致
+- [ ] 桌機 Chrome 全景與聚焦狀態均維持 60 fps（以 drei `<StatsGl />` 或 DevTools 量測）
+- [ ] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting
+- [ ] 時間軸以 1 天/秒 播放時，React DevTools Profiler 顯示元件不每幀重繪
+- [ ] 示意 / 真實比例切換後聚焦對象不變，且介面標示目前模式
+
+## 參考資料
+
+**資料與天文**
+
+- [Approximate Positions of the Planets（JPL SSD）](https://ssd.jpl.nasa.gov/planets/approx_pos.html)：克卜勒根數表、計算步驟、誤差表
+- [Horizons API 文件](https://ssd-api.jpl.nasa.gov/doc/horizons.html)：VECTORS 參數、JSON 輸出格式（API 版本 1.3，2025 年 6 月）
+- [Horizons 手冊](https://ssd.jpl.nasa.gov/horizons/manual.html)與[網頁版介面](https://ssd.jpl.nasa.gov/horizons/app.html)
+- [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html)
+- [JPL SSD FAQ](https://ssd.jpl.nasa.gov/faq.html)：軌道根數名詞
+- [NASA 3D Resources](https://science.nasa.gov/3d-resources/)：貼圖與 GLB 模型
+- [astronomy-engine（npm）](https://www.npmjs.com/package/astronomy-engine)：交叉驗證用的開源天文計算庫
+
+**three.js 與渲染**
+
+- [three.js Object3D 文件](https://threejs.org/docs/pages/Object3D.html)：`DEFAULT_UP` 為 (0,1,0)
+- [three.js 論壇：Camera and floating point origin](https://discourse.threejs.org/t/camera-and-floating-point-origin/51486)
+- [three.js 論壇：對數深度緩衝的效能代價](https://discourse.threejs.org/t/beware-of-logarithmic-depth-buffer-it-can-degrade-scene-performance/88495)
+
+**R3F 生態系（實作前閱讀）**
+
+- [React Three Fiber 文件](https://r3f.docs.pmnd.rs/)，特別是 Performance pitfalls 一節
+- [drei 文件](https://drei.docs.pmnd.rs/)：`CameraControls`、`Line`、`Html`、`useTexture`、`StatsGl`
+- [Zustand 文件](https://zustand.docs.pmnd.rs/)：transient updates 與 `getState()`
+- [NASA's Eyes on the Solar System](https://eyes.nasa.gov/apps/solar-system/)：對照結果用

@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/astro/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react/*",
+                  "three",
+                  "three/*",
+                  "@react-three/*",
+                  "zustand",
+                  "zustand/*"
+                ],
+                "message": "src/astro/ must stay pure (no React, three, store, or other src layers) so it can be unit-tested outside the browser."
+              },
+              {
+                "regex": "^(@/|\\.\\./)",
+                "message": "src/astro/ must stay pure (no React, three, store, or other src layers) so it can be unit-tested outside the browser."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
