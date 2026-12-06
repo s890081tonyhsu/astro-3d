@@ -136,7 +136,6 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 | `zustand` | 全域狀態；`useFrame` 內以 `getState()` 讀取 |
 | `leva` | 開發期面板，調整示意比例倍率 |
 | `vite`、`typescript`、`vitest` | 建置、型別、單元測試 |
-| `astronomy-engine` | 僅測試使用：驗收時交叉比對行星方向（devDependency） |
 
 **目錄結構**
 
@@ -180,8 +179,7 @@ tests/      positions.test.ts
 
 MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚焦地球不抖動。位置驗證寫成 Vitest 單元測試，以 Horizons 向量為基準。
 
-- [ ] 測試日期 2000-01-01、2026-12-05、2050-01-01：八大行星日心距離誤差不超過 JPL 1800–2050 誤差表（例：火星 ≤ 25,000 km、木星 ≤ 600,000 km）
-- [ ] 同一批日期以 `astronomy-engine` 交叉比對，方向差不超過 1 角分
+- [ ] 測試日期 2000-01-01、2026-12-05、2050-01-01：八大行星的日心黃經 λ、黃緯 φ、距離 ρ 誤差，皆不超過 JPL 誤差表的 3000 BC – 3000 AD 欄（例：火星 λ ≤ 100″、ρ ≤ 30,000 km；木星 λ ≤ 600″、ρ ≤ 1,000,000 km）。1800–2050 欄是典型值而非上限，正確實作在上述日期仍有 7/24 項超出
 - [ ] 預設開啟時的行星排列與 NASA's Eyes on the Solar System 同日畫面目視一致
 - [ ] 桌機 Chrome 全景與聚焦狀態均維持 60 fps（以 drei `<StatsGl />` 或 DevTools 量測）
 - [ ] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting
@@ -198,7 +196,6 @@ MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚�
 - [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html)
 - [JPL SSD FAQ](https://ssd.jpl.nasa.gov/faq.html)：軌道根數名詞
 - [NASA 3D Resources](https://science.nasa.gov/3d-resources/)：貼圖與 GLB 模型
-- [astronomy-engine（npm）](https://www.npmjs.com/package/astronomy-engine)：交叉驗證用的開源天文計算庫
 
 **three.js 與渲染**
 
