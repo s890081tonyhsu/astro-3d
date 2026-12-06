@@ -1,17 +1,25 @@
-import { CameraControls, StatsGl } from "@react-three/drei";
+import { StatsGl } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useControls } from "leva";
 import { planets } from "@/astro/elements";
 import { dateToJd } from "@/astro/time";
+import { CameraRig } from "@/scene/CameraRig";
 import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
+
+import type { FocusTarget } from "@/scene/CameraRig";
 
 // Fixed at page load until time moves into the store.
 const jd = dateToJd(new Date());
 
 export default function App() {
-  const { logDepth, planetScale, sunScale } = useControls({
+  const { focus, logDepth, planetScale, sunScale } = useControls({
+    focus: {
+      value: "overview" as FocusTarget,
+      options: ["overview", ...planets] as FocusTarget[],
+      label: "聚焦",
+    },
     logDepth: { value: true, label: "log depth" },
     planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
     sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
@@ -33,7 +41,7 @@ export default function App() {
           <Planet key={id} id={id} jd={jd} radiusScale={planetScale} />
         ))}
       </SolarSystemRoot>
-      <CameraControls />
+      <CameraRig focus={focus} />
       {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
       <StatsGl className="stats-panel" />
     </Canvas>

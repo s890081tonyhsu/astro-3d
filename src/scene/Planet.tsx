@@ -30,6 +30,7 @@ type Props = {
 export function Planet({ id, jd, radiusScale }: Props) {
   const ref = useRef<Mesh>(null);
   const radius = (PLANET_RADIUS_KM[id] / AU_KM) * radiusScale;
+  const position = getPlanetPosition(id, jd);
 
   useFrame(() => {
     if (!ref.current) return;
@@ -39,7 +40,7 @@ export function Planet({ id, jd, radiusScale }: Props) {
   });
 
   return (
-    <mesh ref={ref}>
+    <mesh ref={ref} name={id} position={position}>
       <sphereGeometry args={[radius, 32, 16]} />
       <meshStandardMaterial color={COLOR[id]} />
     </mesh>
