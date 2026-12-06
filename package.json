@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "fixtures:horizons": "node scripts/fetch-horizons-fixtures.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
