@@ -19,3 +19,12 @@ body {
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
+
+.stats-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  display: flex;
+  opacity: 0.9;
+}

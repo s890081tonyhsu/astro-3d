@@ -1,4 +1,4 @@
-const planets = [
+export const planets = [
   "mercury",
   "venus",
   "earth", // Earth/Moon Barycenter
@@ -11,27 +11,23 @@ const planets = [
 
 export type Planet = (typeof planets)[number];
 
-/**
- * Keplerian elements, used for calculate planet position
- */
+/** Keplerian orbital elements (JPL approx_pos, Table 1) */
 export type Element = {
   /** semi-major axis, au */
   a: number;
-  /** eccentricity, rad */
+  /** eccentricity, dimensionless (JPL's "rad" header is a typo) */
   e: number;
-  /** inclination, deg  */
+  /** inclination, deg */
   I: number;
   /** mean longitude, deg */
   L: number;
-  /** longitude of perihelion, degree */
+  /** longitude of perihelion, deg */
   longPeri: number;
-  /** longitude of the ascending node, degree */
+  /** longitude of the ascending node, deg */
   longNode: number;
 };
 
-/**
- * Drift fixture in Century, (Element unit) / Century
- */
+/** Change per Julian century, in each element's unit */
 type CenturyRates = Element;
 
 export const elements: Record<Planet, Element> = {

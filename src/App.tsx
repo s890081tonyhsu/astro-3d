@@ -1,3 +1,41 @@
+import { CameraControls, StatsGl } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import { useControls } from "leva";
+import { planets } from "@/astro/elements";
+import { dateToJd } from "@/astro/time";
+import { Planet } from "@/scene/Planet";
+import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
+import { Sun } from "@/scene/Sun";
+
+// Fixed at page load until time moves into the store.
+const jd = dateToJd(new Date());
+
 export default function App() {
-  return <main />;
+  const { logDepth, planetScale, sunScale } = useControls({
+    logDepth: { value: true, label: "log depth" },
+    planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
+    sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
+  });
+
+  return (
+    <Canvas
+      // gl options apply only at context creation, so a new key remounts the Canvas
+      key={logDepth ? "log" : "linear"}
+      gl={{ logarithmicDepthBuffer: logDepth }}
+      // near/far span 9 orders of magnitude: without log depth this z-fights, on purpose
+      camera={{ position: [0, 2, 3], near: 1e-6, far: 1e3 }}
+    >
+      <color attach="background" args={["#000"]} />
+      <ambientLight intensity={0.05} />
+      <SolarSystemRoot>
+        <Sun radiusScale={sunScale} />
+        {planets.map((id) => (
+          <Planet key={id} id={id} jd={jd} radiusScale={planetScale} />
+        ))}
+      </SolarSystemRoot>
+      <CameraControls />
+      {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
+      <StatsGl className="stats-panel" />
+    </Canvas>
+  );
 }
