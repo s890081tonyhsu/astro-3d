@@ -1,12 +1,15 @@
 {
   "name": "astro-3d",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt --write",
+    "fmt:check": "oxfmt --check",
     "preview": "vite preview",
     "test": "vitest",
     "fixtures:horizons": "node scripts/fetch-horizons-fixtures.ts"

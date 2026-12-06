@@ -6,10 +6,12 @@
 
 ```bash
 pnpm install
-pnpm dev       # 開發伺服器
-pnpm build     # 型別檢查 + 正式建置
-pnpm lint      # oxlint
-pnpm test      # Vitest（監看模式；CI 用 pnpm test --run）
+pnpm dev                # 開發伺服器
+pnpm build              # 型別檢查 + 正式建置
+pnpm lint               # oxlint（含型別感知規則）；pnpm lint:fix 自動修正
+pnpm fmt                # oxfmt 格式化；pnpm fmt:check 只檢查
+pnpm test               # Vitest（監看模式；CI 用 pnpm test --run）
+pnpm fixtures:horizons  # 重新向 Horizons 抓測試基準資料
 ```
 
 ## 目錄結構

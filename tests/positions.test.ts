@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import fixture from './fixtures/horizons-planets.json'
-import { assertJulianDate } from '@/astro/time';
-import { getPlanetPosition } from '@/astro/kepler';
-import type { Planet } from '@/astro/elements';
+import { describe, expect, it } from "vitest";
+import fixture from "./fixtures/horizons-planets.json";
+import { assertJulianDate } from "@/astro/time";
+import { getPlanetPosition } from "@/astro/kepler";
+import type { Planet } from "@/astro/elements";
 
 type Tolerance = { lonArcsec: number; latArcsec: number; distKm: number };
 
@@ -24,26 +24,30 @@ const TOLERANCE: Record<Planet, Tolerance> = {
   saturn: { lonArcsec: 1_000, latArcsec: 100, distKm: 4_000_000 },
   uranus: { lonArcsec: 2_000, latArcsec: 30, distKm: 8_000_000 },
   neptune: { lonArcsec: 400, latArcsec: 15, distKm: 4_000_000 },
-}
+};
 
 for (const { jdTdb, positions } of fixture.epochs) {
   describe(`JD ${jdTdb} (TDB) vs Horizons`, () => {
     assertJulianDate(jdTdb);
-  
+
     for (const planet of Object.keys(TOLERANCE) as Planet[]) {
-      const tol = TOLERANCE[planet]
+      const tol = TOLERANCE[planet];
       it(`${planet}: |Δλ| ≤ ${tol.lonArcsec}″, |Δφ| ≤ ${tol.latArcsec}″, |Δρ| ≤ ${tol.distKm} km`, () => {
         const [ax, ay, az] = getPlanetPosition(planet, jdTdb);
         const [ex, ey, ez] = positions[planet];
 
-        const delta_lon = Math.abs(normalizeRad(Math.atan2(ay, ax) - Math.atan2(ey, ex))) * RAD_TO_ARCSEC;
-        const delta_lat = Math.abs(normalizeRad(Math.atan2(az, Math.hypot(ax, ay)) - Math.atan2(ez, Math.hypot(ex, ey)))) * RAD_TO_ARCSEC;
+        const delta_lon =
+          Math.abs(normalizeRad(Math.atan2(ay, ax) - Math.atan2(ey, ex))) * RAD_TO_ARCSEC;
+        const delta_lat =
+          Math.abs(
+            normalizeRad(Math.atan2(az, Math.hypot(ax, ay)) - Math.atan2(ez, Math.hypot(ex, ey))),
+          ) * RAD_TO_ARCSEC;
         const delta_dist = Math.abs(Math.hypot(ax, ay, az) - Math.hypot(ex, ey, ez)) * AU_TO_KM;
 
         expect(delta_lon).toBeLessThanOrEqual(tol.lonArcsec);
         expect(delta_lat).toBeLessThanOrEqual(tol.latArcsec);
         expect(delta_dist).toBeLessThanOrEqual(tol.distKm);
-      })
+      });
     }
-  })
+  });
 }

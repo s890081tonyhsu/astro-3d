@@ -1,11 +1,11 @@
-import { DAYS_PER_JULIAN_CENTURY, J2000_JD, MS_PER_DAY, UNIX_EPOCH_JD } from './constants';
+import { DAYS_PER_JULIAN_CENTURY, J2000_JD, MS_PER_DAY, UNIX_EPOCH_JD } from "./constants";
 
-export type JulianDate = number & { readonly __brand: 'JulianDate' };
-export type JulianCenturies = number & { readonly __brand: 'JulianCenturies' };
+export type JulianDate = number & { readonly __brand: "JulianDate" };
+export type JulianCenturies = number & { readonly __brand: "JulianCenturies" };
 
 export function assertJulianDate(val: number): asserts val is JulianDate {
   if (!Number.isFinite(val)) {
-    throw new Error('Invalid Julian Date');
+    throw new Error("Invalid Julian Date");
   }
 }
 
@@ -19,7 +19,7 @@ export function dateToJd(date: Date): JulianDate {
 
 function assertJulianCenturies(val: number): asserts val is JulianCenturies {
   if (!Number.isFinite(val)) {
-    throw new Error('Invalid Julian centuries');
+    throw new Error("Invalid Julian centuries");
   }
 }
 

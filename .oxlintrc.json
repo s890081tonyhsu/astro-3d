@@ -1,25 +1,42 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "typescript",
-    "oxc"
-  ],
+  "plugins": ["typescript", "oxc", "import"],
+  "options": {
+    "typeAware": true
+  },
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": [
-      "warn",
-      {
-        "allowConstantExport": true
-      }
-    ]
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "no-unused-vars": "warn",
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"]
   },
   "overrides": [
     {
-      "files": [
-        "src/astro/**"
-      ],
+      "files": ["src/**/*.{ts,tsx}"],
+      "plugins": ["react"],
+      "env": {
+        "browser": true,
+        "node": false
+      },
       "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+        "react/only-export-components": [
+          "warn",
+          {
+            "allowConstantExport": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/astro/**"],
+      "env": {
+        "browser": false,
+        "node": false
+      },
+      "rules": {
+        "no-undef": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -45,6 +62,14 @@
           }
         ]
       }
+    },
+    {
+      "files": ["scripts/**/*.ts", "vite.config.ts"],
+      "env": {
+        "node": true,
+        "browser": false
+      }
     }
-  ]
+  ],
+  "ignorePatterns": ["dist/**", "node_modules/**"]
 }

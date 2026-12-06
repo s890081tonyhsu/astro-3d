@@ -1,0 +1,2 @@
+# Keep LF everywhere, matching oxfmt, so Windows checkouts and editors do not introduce CRLF.
+* text=auto eol=lf
