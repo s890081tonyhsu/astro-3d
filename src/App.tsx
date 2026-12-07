@@ -4,6 +4,7 @@ import { useControls } from "leva";
 import { planets } from "@/astro/elements";
 import { dateToJd } from "@/astro/time";
 import { CameraRig } from "@/scene/CameraRig";
+import { OrbitLine } from "@/scene/OrbitLine";
 import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
@@ -39,6 +40,9 @@ export default function App() {
         <Sun radiusScale={sunScale} />
         {planets.map((id) => (
           <Planet key={id} id={id} jd={jd} radiusScale={planetScale} />
+        ))}
+        {planets.map((id) => (
+          <OrbitLine key={id} id={id} jd={jd} />
         ))}
       </SolarSystemRoot>
       <CameraRig focus={focus} />

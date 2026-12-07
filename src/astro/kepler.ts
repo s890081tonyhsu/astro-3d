@@ -31,12 +31,13 @@ function solveKepler(mean: number, e: number): number {
 
 type Position = [number, number, number];
 
-export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
+/** Orbital elements at `jd`: each J2000 value plus its century rate × T. */
+function getElementsAt(planet: Planet, jd: JulianDate): Element {
   const element = elements[planet];
   const rate = rates[planet];
 
   const t = (jd - J2000_JD) / DAYS_PER_JULIAN_CENTURY;
-  const { a, e, I, L, longPeri, longNode }: Element = {
+  return {
     a: element.a + rate.a * t,
     e: element.e + rate.e * t,
     I: element.I + rate.I * t,
@@ -44,15 +45,19 @@ export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
     longPeri: element.longPeri + rate.longPeri * t,
     longNode: element.longNode + rate.longNode * t,
   };
+}
+
+/**
+ * Heliocentric J2000 ecliptic position, in au, at eccentric anomaly `E` (rad).
+ * Places (x′, y′) on the orbital plane, then rotates it by ω, I and Ω.
+ */
+function getPositionAtE(element: Element, E: number): Position {
+  const { a, e, I, longPeri, longNode } = element;
 
   const perihelionDeg = longPeri - longNode;
-  const meanDeg = normalize180(L - longPeri); // MVP: without b, c, s, f
-
-  const M = meanDeg * DEG_TO_RAD;
   const perihelion = perihelionDeg * DEG_TO_RAD;
   const node = longNode * DEG_TO_RAD;
   const inc = I * DEG_TO_RAD;
-  const E = solveKepler(M, e);
 
   const [x, y]: Position = [
     a * (Math.cos(E) - e),
@@ -75,4 +80,36 @@ export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
         y,
     Math.sin(perihelion) * Math.sin(inc) * x + Math.cos(perihelion) * Math.sin(inc) * y,
   ];
+}
+
+export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
+  const element: Element = getElementsAt(planet, jd);
+  const { e, L, longPeri } = element;
+
+  const meanDeg = normalize180(L - longPeri); // MVP: without b, c, s, f
+
+  const M = meanDeg * DEG_TO_RAD;
+  const E = solveKepler(M, e);
+
+  return getPositionAtE(element, E);
+}
+
+/**
+ * One full orbit for the elements at `jd`, as `segments + 1` points.
+ *
+ * The sweep starts at the planet's own eccentric anomaly E₀, so the first point is the planet's
+ * position and the line passes through it. The last point (E₀ + 2π) closes the loop.
+ */
+export function getOrbitPoints(planet: Planet, jd: JulianDate, segments = 256): Position[] {
+  const element = getElementsAt(planet, jd);
+  const { e, L, longPeri } = element;
+
+  const meanDeg = normalize180(L - longPeri); // MVP: without b, c, s, f
+
+  const M = meanDeg * DEG_TO_RAD;
+  const E = solveKepler(M, e);
+
+  return Array.from({ length: segments + 1 }, (_, i) =>
+    getPositionAtE(element, E + 2 * Math.PI * (i / segments)),
+  );
 }
