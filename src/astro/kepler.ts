@@ -4,32 +4,51 @@ import { elements, rates } from "./elements";
 import type { Element, Planet } from "./elements";
 import type { JulianDate } from "./time";
 
-function normalize180(angle: number): number {
+function normalizeDeg180(angle: number): number {
   const a = ((angle % 360) + 360) % 360;
 
   if (a > 180) return a - 360;
   return a;
 }
 
+const TWO_PI = 2 * Math.PI;
+
+function normalizeRad2Pi(angle: number): number {
+  const result = angle - TWO_PI * Math.floor(angle / TWO_PI);
+  // Float rounding: a tiny negative angle can come out as exactly 2π.
+  return result >= TWO_PI || result < 0 ? 0 : result;
+}
+
 const MAX_ATTEMPT = 30;
 const DEG_TO_RAD = Math.PI / 180;
+/** Convergence threshold for E, in rad (1e-6 deg). */
 const KEPLER_TOLERANCE = DEG_TO_RAD * 0.000001;
 
-function solveKepler(mean: number, e: number): number {
-  let e_n = mean + e * Math.sin(mean);
+/** Solves Kepler's equation M = E − e·sin E for the eccentric anomaly E. Angles in rad. */
+function solveKepler(meanRad: number, e: number): number {
+  let eccRad = meanRad + e * Math.sin(meanRad);
 
   for (let _attempt = 0; _attempt < MAX_ATTEMPT; _attempt += 1) {
-    const delta_mean = mean - (e_n - e * Math.sin(e_n));
-    const delta_e = delta_mean / (1 - e * Math.cos(e_n));
-    if (Math.abs(delta_e) <= KEPLER_TOLERANCE) return e_n;
+    const deltaMeanRad = meanRad - (eccRad - e * Math.sin(eccRad));
+    const deltaEccRad = deltaMeanRad / (1 - e * Math.cos(eccRad));
+    if (Math.abs(deltaEccRad) <= KEPLER_TOLERANCE) return eccRad;
 
-    e_n += delta_e;
+    eccRad += deltaEccRad;
   }
 
   throw new Error("Still over tolerance, cannot solve.");
 }
 
-type Position = [number, number, number];
+function getEccRad(element: Element): number {
+  const { e, L, longPeri } = element;
+  const meanDeg = normalizeDeg180(L - longPeri); // MVP: without b, c, s, f
+
+  const meanRad = meanDeg * DEG_TO_RAD;
+  return normalizeRad2Pi(solveKepler(meanRad, e));
+}
+
+/** Heliocentric J2000 ecliptic coordinates (x, y, z), in au. */
+export type Position = [number, number, number];
 
 /** Orbital elements at `jd`: each J2000 value plus its century rate × T. */
 function getElementsAt(planet: Planet, jd: JulianDate): Element {
@@ -48,68 +67,65 @@ function getElementsAt(planet: Planet, jd: JulianDate): Element {
 }
 
 /**
- * Heliocentric J2000 ecliptic position, in au, at eccentric anomaly `E` (rad).
+ * Heliocentric J2000 ecliptic position, in au, at eccentric anomaly `eccRad`.
  * Places (x′, y′) on the orbital plane, then rotates it by ω, I and Ω.
  */
-function getPositionAtE(element: Element, E: number): Position {
+function getPositionAtE(element: Element, eccRad: number): Position {
   const { a, e, I, longPeri, longNode } = element;
 
-  const perihelionDeg = longPeri - longNode;
-  const perihelion = perihelionDeg * DEG_TO_RAD;
-  const node = longNode * DEG_TO_RAD;
-  const inc = I * DEG_TO_RAD;
+  const argPeriDeg = longPeri - longNode; // ω
+  const argPeriRad = argPeriDeg * DEG_TO_RAD;
+  const longNodeRad = longNode * DEG_TO_RAD; // Ω
+  const incRad = I * DEG_TO_RAD; // I
 
+  // In the orbital plane, au
   const [x, y]: Position = [
-    a * (Math.cos(E) - e),
-    a * Math.sqrt(1 - Math.pow(e, 2)) * Math.sin(E),
+    a * (Math.cos(eccRad) - e),
+    a * Math.sqrt(1 - Math.pow(e, 2)) * Math.sin(eccRad),
     0,
   ];
 
   return [
-    (Math.cos(perihelion) * Math.cos(node) -
-      Math.sin(perihelion) * Math.sin(node) * Math.cos(inc)) *
+    (Math.cos(argPeriRad) * Math.cos(longNodeRad) -
+      Math.sin(argPeriRad) * Math.sin(longNodeRad) * Math.cos(incRad)) *
       x +
-      (-Math.sin(perihelion) * Math.cos(node) -
-        Math.cos(perihelion) * Math.sin(node) * Math.cos(inc)) *
+      (-Math.sin(argPeriRad) * Math.cos(longNodeRad) -
+        Math.cos(argPeriRad) * Math.sin(longNodeRad) * Math.cos(incRad)) *
         y,
-    (Math.cos(perihelion) * Math.sin(node) +
-      Math.sin(perihelion) * Math.cos(node) * Math.cos(inc)) *
+    (Math.cos(argPeriRad) * Math.sin(longNodeRad) +
+      Math.sin(argPeriRad) * Math.cos(longNodeRad) * Math.cos(incRad)) *
       x +
-      (-Math.sin(perihelion) * Math.sin(node) +
-        Math.cos(perihelion) * Math.cos(node) * Math.cos(inc)) *
+      (-Math.sin(argPeriRad) * Math.sin(longNodeRad) +
+        Math.cos(argPeriRad) * Math.cos(longNodeRad) * Math.cos(incRad)) *
         y,
-    Math.sin(perihelion) * Math.sin(inc) * x + Math.cos(perihelion) * Math.sin(inc) * y,
+    Math.sin(argPeriRad) * Math.sin(incRad) * x + Math.cos(argPeriRad) * Math.sin(incRad) * y,
   ];
 }
 
+/** The planet's position at `jd`. */
 export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
   const element: Element = getElementsAt(planet, jd);
-  const { e, L, longPeri } = element;
+  const eccRad = getEccRad(element);
 
-  const meanDeg = normalize180(L - longPeri); // MVP: without b, c, s, f
-
-  const M = meanDeg * DEG_TO_RAD;
-  const E = solveKepler(M, e);
-
-  return getPositionAtE(element, E);
+  return getPositionAtE(element, eccRad);
 }
 
 /**
- * One full orbit for the elements at `jd`, as `segments + 1` points.
+ * One full orbit for the elements at `jd`, as `segments + 2` points.
  *
- * The sweep starts at the planet's own eccentric anomaly E₀, so the first point is the planet's
- * position and the line passes through it. The last point (E₀ + 2π) closes the loop.
+ * Points sit on a fixed grid E = i · 2π / `segments` (i = 0 … segments), so the line stays put in
+ * space as the planet moves and does not slide along with it. The planet's position at E₀ is
+ * inserted between its two neighbouring grid points, so the line passes through it. The last
+ * grid point (E = 2π) closes the loop.
  */
 export function getOrbitPoints(planet: Planet, jd: JulianDate, segments = 256): Position[] {
   const element = getElementsAt(planet, jd);
-  const { e, L, longPeri } = element;
+  const eccRad = getEccRad(element);
+  const step = TWO_PI / segments;
 
-  const meanDeg = normalize180(L - longPeri); // MVP: without b, c, s, f
+  const kth = Math.floor(eccRad / step) + 1;
+  const position = getPositionAtE(element, eccRad);
 
-  const M = meanDeg * DEG_TO_RAD;
-  const E = solveKepler(M, e);
-
-  return Array.from({ length: segments + 1 }, (_, i) =>
-    getPositionAtE(element, E + 2 * Math.PI * (i / segments)),
-  );
+  const points = Array.from({ length: segments + 1 }, (_, i) => getPositionAtE(element, i * step));
+  return [...points.slice(0, kth), position, ...points.slice(kth)];
 }

@@ -5,6 +5,20 @@ import { getOrbitPoints, getPlanetPosition } from "@/astro/kepler";
 import { assertJulianDate } from "@/astro/time";
 import { elements } from "@/astro/elements";
 
+type _Vector3 = [number, number, number];
+
+function dot(a: _Vector3, b: _Vector3): number {
+  const [ax, ay, az] = a;
+  const [bx, by, bz] = b;
+  return ax * bx + ay * by + az * bz;
+}
+
+function cross(a: _Vector3, b: _Vector3): _Vector3 {
+  const [ax, ay, az] = a;
+  const [bx, by, bz] = b;
+  return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+}
+
 describe("getOrbitPoints", () => {
   const planet = "mercury";
   // J2000 gives T = 0, so elements[planet] are the elements at `jd` with no rates applied.
@@ -13,9 +27,9 @@ describe("getOrbitPoints", () => {
 
   assertJulianDate(jd);
 
-  it("returns segments + 1 points, with the last equal to the first", () => {
+  it("returns segments + 2 points, with the last equal to the first", () => {
     const points = getOrbitPoints(planet, jd, segment);
-    expect(points.length).toBe(segment + 1);
+    expect(points.length).toBe(segment + 2);
 
     const first = points[0];
     const last = points[points.length - 1];
@@ -45,9 +59,26 @@ describe("getOrbitPoints", () => {
     const customJd = 2461379.5;
     assertJulianDate(customJd);
 
-    const planetCenter = getPlanetPosition(planet, customJd);
+    const [px, py, pz] = getPlanetPosition(planet, customJd);
     const points = getOrbitPoints(planet, customJd, segment);
 
-    expect(points[0]).toEqual(planetCenter);
+    const match = points.find(([x, y, z]) => px === x && py === y && pz === z);
+    expect(match).not.toBeUndefined();
+  });
+
+  // Each step's r_i × r_{i+1} points along the orbit normal; a negative dot means it went backwards.
+  it("moves forward along the orbit at every step", () => {
+    const customJd = 2461379.5;
+    assertJulianDate(customJd);
+
+    const points = getOrbitPoints(planet, customJd, segment);
+    const normal = cross(points[0], points[segment / 4]);
+
+    const backwards = points
+      .slice(0, -1)
+      .map((p, i) => dot(normal, cross(p, points[i + 1])))
+      .flatMap((d, i) => (d < 0 ? [i] : []));
+
+    expect(backwards, "segment indices that step backwards").toEqual([]);
   });
 });
