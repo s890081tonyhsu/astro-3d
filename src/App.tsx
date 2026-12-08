@@ -2,17 +2,15 @@ import { StatsGl } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useControls } from "leva";
 import { planets } from "@/astro/elements";
-import { dateToJd } from "@/astro/time";
 import { CameraRig } from "@/scene/CameraRig";
 import { OrbitLine } from "@/scene/OrbitLine";
 import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
+import { TimeTicker } from "@/scene/TimeTicker";
+import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/scene/CameraRig";
-
-// Fixed at page load until time moves into the store.
-const jd = dateToJd(new Date());
 
 export default function App() {
   const { focus, logDepth, planetScale, sunScale } = useControls({
@@ -27,27 +25,31 @@ export default function App() {
   });
 
   return (
-    <Canvas
-      // gl options apply only at context creation, so a new key remounts the Canvas
-      key={logDepth ? "log" : "linear"}
-      gl={{ logarithmicDepthBuffer: logDepth }}
-      // near/far span 9 orders of magnitude: without log depth this z-fights, on purpose
-      camera={{ position: [0, 2, 3], near: 1e-6, far: 1e3 }}
-    >
-      <color attach="background" args={["#000"]} />
-      <ambientLight intensity={0.05} />
-      <SolarSystemRoot>
-        <Sun radiusScale={sunScale} />
-        {planets.map((id) => (
-          <Planet key={id} id={id} jd={jd} radiusScale={planetScale} />
-        ))}
-        {planets.map((id) => (
-          <OrbitLine key={id} id={id} jd={jd} />
-        ))}
-      </SolarSystemRoot>
-      <CameraRig focus={focus} />
-      {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
-      <StatsGl className="stats-panel" />
-    </Canvas>
+    <>
+      <Canvas
+        // gl options apply only at context creation, so a new key remounts the Canvas
+        key={logDepth ? "log" : "linear"}
+        gl={{ logarithmicDepthBuffer: logDepth }}
+        // near/far span 9 orders of magnitude: without log depth this z-fights, on purpose
+        camera={{ position: [0, 2, 3], near: 1e-6, far: 1e3 }}
+      >
+        <color attach="background" args={["#000"]} />
+        <ambientLight intensity={0.05} />
+        <SolarSystemRoot>
+          <Sun radiusScale={sunScale} />
+          {planets.map((id) => (
+            <Planet key={id} id={id} radiusScale={planetScale} />
+          ))}
+          {planets.map((id) => (
+            <OrbitLine key={id} id={id} />
+          ))}
+        </SolarSystemRoot>
+        <CameraRig focus={focus} />
+        <TimeTicker />
+        {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
+        <StatsGl className="stats-panel" />
+      </Canvas>
+      <Timeline className="ui-timeline" />
+    </>
   );
 }

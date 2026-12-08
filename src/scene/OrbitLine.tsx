@@ -1,25 +1,50 @@
 import { Line } from "@react-three/drei";
-import { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { InterleavedBufferAttribute } from "three";
+import { useRef } from "react";
+
+import type { ComponentRef } from "react";
 
 import { getOrbitPoints } from "@/astro/kepler";
+import { useStore } from "@/state/store";
 
 import type { Planet } from "@/astro/elements";
-import type { JulianDate } from "@/astro/time";
 
-export function OrbitLine({ id, jd }: { id: Planet; jd: JulianDate }) {
-  const points = useMemo(() => getOrbitPoints(id, jd), [id, jd]);
+const SEGMENTS = 256;
+const INITIAL_POINTS = Array.from({ length: SEGMENTS + 2 }, () => [0, 0, 0] as const);
 
-  // Vertices relative to the planet: keeps them small, so float32 stays precise near it.
-  const { base, offset } = useMemo(() => {
+type Props = {
+  id: Planet;
+};
+
+export function OrbitLine({ id }: Props) {
+  const ref = useRef<ComponentRef<typeof Line>>(null);
+
+  const place = () => {
+    if (!ref.current) return;
+
+    const attr = ref.current.geometry.attributes.instanceStart;
+    if (!(attr instanceof InterleavedBufferAttribute)) return;
+
+    const { jd } = useStore.getState();
+    const points = getOrbitPoints(id, jd, SEGMENTS);
+
     const base = points[0];
     const offset = points.map<[number, number, number]>((point) => [
       point[0] - base[0],
       point[1] - base[1],
       point[2] - base[2],
     ]);
+    const segments = offset.slice(0, -1).flatMap((p, i) => [...p, ...offset[i + 1]]);
 
-    return { base, offset };
-  }, [points]);
+    ref.current.position.set(base[0], base[1], base[2]);
+    attr.data.array.set(segments);
+    attr.data.needsUpdate = true;
+  };
 
-  return <Line position={base} points={offset} color="#555" lineWidth={1} />;
+  useFrame(() => place());
+
+  return (
+    <Line ref={ref} points={INITIAL_POINTS} frustumCulled={false} color="#555" lineWidth={1} />
+  );
 }

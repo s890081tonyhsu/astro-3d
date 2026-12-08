@@ -28,3 +28,12 @@ body {
   display: flex;
   opacity: 0.9;
 }
+
+.ui-timeline {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  z-index: 10000;
+  display: flex;
+  opacity: 0.9;
+}

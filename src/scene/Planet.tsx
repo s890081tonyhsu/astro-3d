@@ -1,13 +1,13 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
+import { useStore } from "@/state/store";
 
 import type { Planet as PlanetId } from "@/astro/elements";
-import type { JulianDate } from "@/astro/time";
 
 const COLOR: Record<PlanetId, string> = {
   mercury: "#9e9e9e",
@@ -22,25 +22,27 @@ const COLOR: Record<PlanetId, string> = {
 
 type Props = {
   id: PlanetId;
-  jd: JulianDate;
   /** Radius multiplier for the illustrative scale; 1 = true size */
   radiusScale: number;
 };
 
-export function Planet({ id, jd, radiusScale }: Props) {
+export function Planet({ id, radiusScale }: Props) {
   const ref = useRef<Mesh>(null);
   const radius = (PLANET_RADIUS_KM[id] / AU_KM) * radiusScale;
-  const position = getPlanetPosition(id, jd);
 
-  useFrame(() => {
+  const place = (planetId: PlanetId) => {
     if (!ref.current) return;
 
-    const [x, y, z] = getPlanetPosition(id, jd);
+    const { jd } = useStore.getState();
+    const [x, y, z] = getPlanetPosition(planetId, jd);
     ref.current.position.set(x, y, z);
-  });
+  };
+
+  useLayoutEffect(() => place(id), [id]);
+  useFrame(() => place(id));
 
   return (
-    <mesh ref={ref} name={id} position={position}>
+    <mesh ref={ref} name={id}>
       <sphereGeometry args={[radius, 32, 16]} />
       <meshStandardMaterial color={COLOR[id]} />
     </mesh>
