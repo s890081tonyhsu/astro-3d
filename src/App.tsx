@@ -2,6 +2,7 @@ import { StatsGl } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useControls } from "leva";
 import { useEffect } from "react";
+
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
 import { OrbitLine } from "@/scene/OrbitLine";

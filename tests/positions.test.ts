@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import fixture from "./fixtures/horizons-planets.json";
-import { assertJulianDate } from "@/astro/time";
+
 import { getPlanetPosition } from "@/astro/kepler";
+import { assertJulianDate } from "@/astro/time";
+
 import type { Planet } from "@/astro/elements";
+
+import fixture from "./fixtures/horizons-planets.json";
 
 type Tolerance = { lonArcsec: number; latArcsec: number; distKm: number };
 

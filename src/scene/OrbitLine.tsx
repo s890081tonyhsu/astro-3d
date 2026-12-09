@@ -1,7 +1,7 @@
 import { Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { InterleavedBufferAttribute } from "three";
 import { useRef } from "react";
+import { InterleavedBufferAttribute } from "three";
 
 import type { ComponentRef } from "react";
 

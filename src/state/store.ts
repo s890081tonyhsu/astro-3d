@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
+import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { assertJulianDate, dateToJd } from "@/astro/time";
 
-import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import type { Planet } from "@/astro/elements";
 import type { JulianDate } from "@/astro/time";
 

@@ -1,6 +1,7 @@
+import { describe, expect, it } from "vitest";
+
 import { J2000_JD, UNIX_EPOCH_JD } from "@/astro/constants";
 import { dateToJd, jdToCenturies, assertJulianDate, jdToDate } from "@/astro/time";
-import { describe, expect, it } from "vitest";
 
 describe("dateToJd", () => {
   it("converts unix epoch into JD 2440587.5", () => {

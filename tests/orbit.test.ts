@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { J2000_JD } from "@/astro/constants";
+import { elements } from "@/astro/elements";
 import { getOrbitPoints, getPlanetPosition } from "@/astro/kepler";
 import { assertJulianDate } from "@/astro/time";
-import { elements } from "@/astro/elements";
 
 type _Vector3 = [number, number, number];
 

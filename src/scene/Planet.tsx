@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useRef } from "react";
 
-import type { Mesh } from "three";
 import type { ThreeEvent } from "@react-three/fiber";
+import type { Mesh } from "three";
 
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
