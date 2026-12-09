@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+
 import type { Mesh } from "three";
+import type { ThreeEvent } from "@react-three/fiber";
 
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
@@ -38,11 +40,19 @@ export function Planet({ id, radiusScale }: Props) {
     ref.current.position.set(x, y, z);
   };
 
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta > 2) return;
+
+    const { setFocus } = useStore.getState();
+    setFocus(id);
+  };
+
   useLayoutEffect(() => place(id), [id]);
   useFrame(() => place(id));
 
   return (
-    <mesh ref={ref} name={id}>
+    <mesh ref={ref} name={id} onClick={handleClick}>
       <sphereGeometry args={[radius, 32, 16]} />
       <meshStandardMaterial color={COLOR[id]} />
     </mesh>

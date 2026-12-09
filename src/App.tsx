@@ -14,6 +14,11 @@ import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
 
+const resetFocus = () => {
+  const { setFocus } = useStore.getState();
+  setFocus("overview");
+};
+
 export default function App() {
   const [{ logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
     focus: {
@@ -44,6 +49,7 @@ export default function App() {
         gl={{ logarithmicDepthBuffer: logDepth }}
         // near/far span 9 orders of magnitude: without log depth this z-fights, on purpose
         camera={{ position: [0, 2, 3], near: 1e-6, far: 1e3 }}
+        onPointerMissed={resetFocus}
       >
         <color attach="background" args={["#000"]} />
         <ambientLight intensity={0.05} />
