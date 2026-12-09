@@ -35,5 +35,13 @@ body {
   right: 0;
   z-index: 10000;
   display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: rgb(0 0 0 / 60%);
   opacity: 0.9;
+}
+
+.ui-timeline button[aria-pressed="true"] {
+  outline: 2px solid #4f86f7;
 }

@@ -1,5 +1,5 @@
 import { J2000_JD, UNIX_EPOCH_JD } from "@/astro/constants";
-import { dateToJd, jdToCenturies, assertJulianDate } from "@/astro/time";
+import { dateToJd, jdToCenturies, assertJulianDate, jdToDate } from "@/astro/time";
 import { describe, expect, it } from "vitest";
 
 describe("dateToJd", () => {
@@ -11,6 +11,31 @@ describe("dateToJd", () => {
   it("converts J2000.0 into JD 2451545.0", () => {
     const date = new Date("2000-01-01T12:00:00Z");
     expect(dateToJd(date)).toBeCloseTo(J2000_JD, 6);
+  });
+});
+
+describe("jdToDate", () => {
+  it("converts JD 2451545.0 into J2000.0 (2000-01-01T12:00:00Z)", () => {
+    const jd = 2451545.0;
+
+    assertJulianDate(jd);
+    const date = jdToDate(jd);
+    expect(date).toEqual(new Date("2000-01-01T12:00:00Z"));
+  });
+
+  it("converts JD 2378496.5 into 1800-01-01T00:00:00Z, before the unix epoch", () => {
+    const jd = 2378496.5;
+
+    assertJulianDate(jd);
+    const date = jdToDate(jd);
+    expect(date).toEqual(new Date("1800-01-01T00:00:00Z"));
+  });
+
+  it("round-trips with dateToJd", () => {
+    const date = new Date("1999-12-31T23:59:59.999Z");
+    const jd = dateToJd(date);
+    const dateBack = jdToDate(jd);
+    expect(dateBack).toEqual(date);
   });
 });
 

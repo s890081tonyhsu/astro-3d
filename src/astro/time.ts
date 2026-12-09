@@ -17,6 +17,13 @@ export function dateToJd(date: Date): JulianDate {
   return jd;
 }
 
+/** The instant `jd` names, the inverse of `dateToJd`. */
+export function jdToDate(jd: JulianDate): Date {
+  const ms = (jd - UNIX_EPOCH_JD) * MS_PER_DAY;
+
+  return new Date(Math.round(ms));
+}
+
 function assertJulianCenturies(val: number): asserts val is JulianCenturies {
   if (!Number.isFinite(val)) {
     throw new Error("Invalid Julian centuries");
