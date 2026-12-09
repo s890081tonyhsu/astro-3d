@@ -15,10 +15,7 @@ import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
 
-const resetFocus = () => {
-  const { setFocus } = useStore.getState();
-  setFocus("overview");
-};
+const resetFocus = () => useStore.getState().setFocus("overview");
 
 export default function App() {
   const [{ logDepth, planetScale, sunScale }, setControls] = useControls(() => ({

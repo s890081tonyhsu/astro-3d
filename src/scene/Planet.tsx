@@ -44,8 +44,7 @@ export function Planet({ id, radiusScale }: Props) {
     e.stopPropagation();
     if (e.delta > 2) return;
 
-    const { setFocus } = useStore.getState();
-    setFocus(id);
+    useStore.getState().setFocus(id);
   };
 
   useLayoutEffect(() => place(id), [id]);
