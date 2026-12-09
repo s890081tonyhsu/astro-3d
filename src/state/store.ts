@@ -2,7 +2,10 @@ import { create } from "zustand";
 
 import { assertJulianDate, dateToJd } from "@/astro/time";
 
+import type { Planet } from "@/astro/elements";
 import type { JulianDate } from "@/astro/time";
+
+export type FocusTarget = Planet | "overview";
 
 type State = {
   jd: JulianDate;
@@ -14,6 +17,8 @@ type State = {
   togglePlaying: () => void;
   /** Advance one frame; `deltaSeconds` is the real time since the previous frame. */
   tick: (deltaSeconds: number) => void;
+  focus: FocusTarget;
+  setFocus: (focus: FocusTarget) => void;
 };
 
 export const MAX_FRAME_SECONDS = 0.1;
@@ -33,4 +38,6 @@ export const useStore = create<State>()((set) => ({
       assertJulianDate(next);
       return { jd: next };
     }),
+  focus: "overview",
+  setFocus: (focus) => set({ focus }),
 }));

@@ -1,6 +1,7 @@
 import { StatsGl } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useControls } from "leva";
+import { useEffect } from "react";
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
 import { OrbitLine } from "@/scene/OrbitLine";
@@ -8,21 +9,32 @@ import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
+import { useStore } from "@/state/store";
 import { Timeline } from "@/ui/Timeline";
 
-import type { FocusTarget } from "@/scene/CameraRig";
+import type { FocusTarget } from "@/state/store";
 
 export default function App() {
-  const { focus, logDepth, planetScale, sunScale } = useControls({
+  const [{ logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
     focus: {
-      value: "overview" as FocusTarget,
+      value: useStore.getState().focus,
       options: ["overview", ...planets] as FocusTarget[],
       label: "聚焦",
+      onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
     },
     logDepth: { value: true, label: "log depth" },
     planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
     sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
-  });
+  }));
+
+  // Focus also changes outside the panel (Esc); mirror it back without re-rendering App.
+  useEffect(
+    () =>
+      useStore.subscribe((state, prev) => {
+        if (state.focus !== prev.focus) setControls({ focus: state.focus });
+      }),
+    [setControls],
+  );
 
   return (
     <>
@@ -44,7 +56,7 @@ export default function App() {
             <OrbitLine key={id} id={id} />
           ))}
         </SolarSystemRoot>
-        <CameraRig focus={focus} />
+        <CameraRig />
         <TimeTicker />
         {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
         <StatsGl className="stats-panel" />

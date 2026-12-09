@@ -1,33 +1,165 @@
-import { CameraControls } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { CameraControls, CameraControlsImpl } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import { MathUtils, Mesh, Vector3 } from "three";
 
-import type { Planet } from "@/astro/elements";
+import { useStore } from "@/state/store";
 
-export type FocusTarget = Planet | "overview";
+const { ACTION } = CameraControlsImpl;
 
-export function CameraRig({ focus }: { focus: FocusTarget }) {
+/** Final camera distance from the focused planet, in planet radii. */
+const FOCUS_DISTANCE_RADII = 3;
+
+/**
+ * Fly-in state, kept relative to the focused planet so the planet's own motion never shows up as
+ * lag. Distance is stored as its log, so each frame closes the same fraction of it.
+ */
+type Flight = {
+  /** Unit vector from the planet to the camera, world space. */
+  direction: Vector3;
+  /** ln of the camera–planet distance, distance in au. */
+  logDistance: number;
+  /** ln of FOCUS_DISTANCE_RADII planet radii, in au. */
+  logDistanceEnd: number;
+  /**
+   * Look-at point minus the planet position, divided by the camera–planet distance; eases to
+   * zero. Scaled by distance so the view swings onto the planet at a rate the log zoom keeps.
+   */
+  lookOffset: Vector3;
+};
+
+/** Radius of the planet's sphere in world units (au). */
+function worldRadius(mesh: Mesh): number {
+  mesh.geometry.computeBoundingSphere();
+  const radius = mesh.geometry.boundingSphere?.radius ?? 0;
+  return radius * mesh.getWorldScale(new Vector3()).x;
+}
+
+/** Truck (pan) would fight the per-frame follow, so it is off while a planet is focused. */
+function setTruck(controls: CameraControlsImpl, on: boolean) {
+  controls.mouseButtons.right = on ? ACTION.TRUCK : ACTION.NONE;
+  controls.touches.two = on ? ACTION.TOUCH_DOLLY_TRUCK : ACTION.TOUCH_DOLLY;
+}
+
+/** The fly-in's starting state, from the current camera pose. */
+function startFlight(controls: CameraControlsImpl, planet: Vector3, radius: number): Flight {
+  const cameraPosition = controls.getPosition(new Vector3());
+  const cameraTarget = controls.getTarget(new Vector3());
+  const distance = cameraPosition.distanceTo(planet);
+
+  const direction = cameraPosition.clone().sub(planet).normalize();
+  const logDistance = Math.log(distance);
+  const logDistanceEnd = Math.log(radius * FOCUS_DISTANCE_RADII);
+  const lookOffset = cameraTarget.clone().sub(planet).divideScalar(distance);
+
+  return {
+    direction,
+    logDistance,
+    logDistanceEnd,
+    lookOffset,
+  };
+}
+
+const DAMP_LAMBDA = 8;
+const LOG_DIST_EPSILON = 0.002;
+const LOOK_OFFSET_EPSILON_SQ = 0.001 * 0.001;
+
+/** Advances `flight` by `delta` seconds, in place; returns true once it has arrived. */
+function stepFlight(flight: Flight, delta: number): boolean {
+  flight.logDistance = MathUtils.damp(
+    flight.logDistance,
+    flight.logDistanceEnd,
+    DAMP_LAMBDA,
+    delta,
+  );
+
+  flight.lookOffset.x = MathUtils.damp(flight.lookOffset.x, 0, DAMP_LAMBDA, delta);
+  flight.lookOffset.y = MathUtils.damp(flight.lookOffset.y, 0, DAMP_LAMBDA, delta);
+  flight.lookOffset.z = MathUtils.damp(flight.lookOffset.z, 0, DAMP_LAMBDA, delta);
+
+  const isDistanceArrived = Math.abs(flight.logDistance - flight.logDistanceEnd) < LOG_DIST_EPSILON;
+  const isLookArrived = flight.lookOffset.lengthSq() < LOOK_OFFSET_EPSILON_SQ;
+
+  if (isDistanceArrived && isLookArrived) {
+    flight.logDistance = flight.logDistanceEnd;
+    flight.lookOffset.set(0, 0, 0);
+    return true;
+  }
+
+  return false;
+}
+
+export function CameraRig() {
   const controls = useRef<CameraControls>(null);
+  const target = useRef<Mesh | null>(null);
+  const flight = useRef<Flight | null>(null);
   const scene = useThree((state) => state.scene);
+  const focus = useStore((state) => state.focus);
 
   useEffect(() => {
-    const startFocus = async () => {
-      if (!controls.current) return;
+    const c = controls.current;
+    if (!c) return;
 
-      const c = controls.current;
-      if (focus === "overview") return c.reset(true);
+    if (focus === "overview") {
+      target.current = null;
+      flight.current = null;
+      c.enabled = true;
+      setTruck(c, true);
+      void c.reset(true);
+      return;
+    }
 
-      const target = scene.getObjectByName(focus);
-      if (target) {
-        // After a Canvas remount this runs before the first render, when the parent's rotation
-        // is not in matrixWorld yet.
-        target.updateWorldMatrix(true, false);
-        return c.fitToSphere(target, true);
-      }
+    const object = scene.getObjectByName(focus);
+    if (!(object instanceof Mesh)) return;
+
+    // After a Canvas remount this runs before the first render, when the parent's rotation
+    // is not in matrixWorld yet.
+    object.updateWorldMatrix(true, false);
+    target.current = object;
+    flight.current = startFlight(c, object.getWorldPosition(new Vector3()), worldRadius(object));
+    c.enabled = false;
+    setTruck(c, false);
+  }, [focus, scene]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") useStore.getState().setFocus("overview");
     };
 
-    void startFocus();
-  }, [focus, scene]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useFrame((_, delta) => {
+    const c = controls.current;
+    if (!c || !target.current) return;
+
+    const planet = target.current.getWorldPosition(new Vector3());
+    const camPos = new Vector3();
+    const lookAtPos = new Vector3();
+
+    if (flight.current) {
+      const arrived = stepFlight(flight.current, delta);
+      const { direction, logDistance, lookOffset } = flight.current;
+
+      const dist = Math.exp(logDistance);
+      camPos.copy(planet).addScaledVector(direction, dist);
+      lookAtPos.copy(planet).addScaledVector(lookOffset, dist);
+
+      void c.setLookAt(camPos.x, camPos.y, camPos.z, lookAtPos.x, lookAtPos.y, lookAtPos.z, false);
+
+      if (arrived) {
+        flight.current = null;
+        c.enabled = true;
+      }
+    } else {
+      void c.moveTo(planet.x, planet.y, planet.z, false);
+    }
+
+    // drei calls controls.update at priority −1, before the planets move this frame. Apply the
+    // new pose now, or the camera trails the planet by one frame.
+    c.update(0);
+  });
 
   return <CameraControls ref={controls} />;
 }
