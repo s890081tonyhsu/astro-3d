@@ -5,12 +5,14 @@ import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
+import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
 import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { useStore } from "@/state/store";
+import { Labels } from "@/ui/Labels";
 import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
@@ -61,10 +63,13 @@ export default function App() {
           ))}
         </SolarSystemRoot>
         <CameraRig />
+        {/* After CameraRig: labels follow this frame's camera */}
+        <LabelTracker />
         <TimeTicker />
         {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
         <StatsGl className="stats-panel" />
       </Canvas>
+      <Labels className="ui-labels" />
       <Timeline className="ui-timeline" />
     </>
   );

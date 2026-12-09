@@ -45,3 +45,29 @@ body {
 .ui-timeline button[aria-pressed="true"] {
   outline: 2px solid #4f86f7;
 }
+
+/* Overlay for planet labels; only the labels take pointer events, the canvas gets the rest */
+.ui-labels {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.planet-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Hidden until LabelTracker places it, so it never flashes at the corner */
+  visibility: hidden;
+  pointer-events: auto;
+  padding: 3px;
+  border: none;
+  background: rgba(0, 0, 0, 0.5);
+  color: #e5e7eb;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}

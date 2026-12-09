@@ -118,28 +118,29 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
           <Sun />
           <Planet id="earth" /> {/* ×8，useFrame 寫 position */}
           <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
-          <Label id="earth" /> {/* ×8，drei <Html> */}
         </OriginShift>
       </SolarSystemRoot>
     </Suspense>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行 */}
+    <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
   </Canvas>
+  <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
   <Timeline /> <Hud /> <ScaleToggle />
 </App>
 ```
 
 **依賴套件**（版本以實作當下的穩定版為準，R3F 主版本須與 React 主版本相符）
 
-| 套件                           | 用途                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `react`、`react-dom`           | UI 框架                                                                             |
-| `three`                        | WebGL 渲染核心                                                                      |
-| `@react-three/fiber`           | 以 React 元件描述 three.js 場景                                                     |
-| `@react-three/drei`            | `CameraControls`、`Line`、`Html`、`useTexture`；`StatsGl` 做效能量測（驗收 60 fps） |
-| `zustand`                      | 全域狀態；`useFrame` 內以 `getState()` 讀取                                         |
-| `leva`                         | 開發期面板，調整示意比例倍率                                                        |
-| `vite`、`typescript`、`vitest` | 建置、型別、單元測試                                                                |
+| 套件                           | 用途                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `react`、`react-dom`           | UI 框架                                                                     |
+| `three`                        | WebGL 渲染核心                                                              |
+| `@react-three/fiber`           | 以 React 元件描述 three.js 場景                                             |
+| `@react-three/drei`            | `CameraControls`、`Line`、`useTexture`；`StatsGl` 做效能量測（驗收 60 fps） |
+| `zustand`                      | 全域狀態；`useFrame` 內以 `getState()` 讀取                                 |
+| `leva`                         | 開發期面板，調整示意比例倍率                                                |
+| `vite`、`typescript`、`vitest` | 建置、型別、單元測試                                                        |
 
 **目錄結構**
 
@@ -175,6 +176,7 @@ tests/      positions.test.ts
 | 在 `useFrame` 內 `setState` 造成每幀 React 重繪 | 卡頓                    | 時間存在 Zustand，`useFrame` 內用 `getState()` 讀，直接改 ref，不觸發 render                                                                                                                                                                                                                                                                                       |
 | 座標系混用（黃道 vs 赤道、日心 vs 質心）        | 軌道傾斜約 23.4° 或位移 | 全專案固定日心黃道座標；資料載入時斷言檢查參考平面                                                                                                                                                                                                                                                                                                                 |
 | 克卜勒近似超出 1800–2050 年仍被使用             | 位置誤差變大            | 時間軸預設限制在該區間；超出時改用 3000 BC–3000 AD 的根數表並在 UI 標示精度下降                                                                                                                                                                                                                                                                                    |
+| drei `<Html>` 標籤各自建立 React root           | 正式版標籤內容消失      | [drei#2867](https://github.com/pmndrs/drei/issues/2867)；修正只進 drei 11 beta。實測（2026-12-09，drei 10.7.9、R3F 9.8.2）：`preview` 初次載入水星標籤為空，Canvas 重掛丟 `NotFoundError`。改用自製標籤：Canvas 外的 DOM 按鈕 `<Labels>`，由 `<LabelTracker>` 在 `useFrame` 投影位置、直接寫 `style.transform`                                                     |
 | Horizons 瀏覽器跨域（CORS）不確定               | 前端無法直接呼叫        | 一律在建置時預抓，前端只讀靜態 JSON                                                                                                                                                                                                                                                                                                                                |
 | 高解析貼圖過大                                  | 首次載入慢              | 先用 2K 貼圖；用 `Suspense` 先顯示純色球體，貼圖載入後替換                                                                                                                                                                                                                                                                                                         |
 | R3F 與 React 主版本不相容                       | 安裝失敗或執行錯誤      | 依 R3F 文件，選用與 React 主版本相符的 R3F 版本，並鎖定 lockfile                                                                                                                                                                                                                                                                                                   |
@@ -210,6 +212,6 @@ MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚�
 **R3F 生態系（實作前閱讀）**
 
 - [React Three Fiber 文件](https://r3f.docs.pmnd.rs/)，特別是 Performance pitfalls 一節
-- [drei 文件](https://drei.docs.pmnd.rs/)：`CameraControls`、`Line`、`Html`、`useTexture`、`StatsGl`
+- [drei 文件](https://drei.docs.pmnd.rs/)：`CameraControls`、`Line`、`useTexture`、`StatsGl`
 - [Zustand 文件](https://zustand.docs.pmnd.rs/)：transient updates 與 `getState()`
 - [NASA's Eyes on the Solar System](https://eyes.nasa.gov/apps/solar-system/)：對照結果用
