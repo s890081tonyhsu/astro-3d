@@ -187,7 +187,7 @@ MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚�
 - [ ] 預設開啟時的行星排列與 NASA's Eyes on the Solar System 同日畫面目視一致
 - [ ] 桌機 Chrome 全景與聚焦狀態均維持 60 fps（以 drei `<StatsGl />` 或 DevTools 量測）
 - [ ] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting
-- [ ] 時間軸以 1 天/秒 播放時，React DevTools Profiler 顯示元件不每幀重繪
+- [x] 時間軸以 1 天/秒 播放時，React DevTools Profiler 顯示元件不每幀重繪
 - [ ] 示意 / 真實比例切換後聚焦對象不變，且介面標示目前模式
 
 ## 參考資料

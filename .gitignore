@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# React DevTools Profiler exports
+profile
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
