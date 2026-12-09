@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import { assertJulianDate, dateToJd } from "@/astro/time";
 
+import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import type { Planet } from "@/astro/elements";
 import type { JulianDate } from "@/astro/time";
 
@@ -27,7 +28,12 @@ export const useStore = create<State>()((set) => ({
   jd: dateToJd(new Date()),
   rate: 1,
   playing: false,
-  setJd: (jd) => set({ jd }),
+  setJd: (jd) => {
+    const clamped = Math.min(Math.max(jd, VALID_JD_MIN), VALID_JD_MAX);
+
+    assertJulianDate(clamped);
+    set({ jd: clamped });
+  },
   setRate: (rate) => set({ rate }),
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   tick: (deltaSeconds) =>
@@ -35,8 +41,10 @@ export const useStore = create<State>()((set) => ({
       if (!s.playing) return s;
 
       const next = s.jd + s.rate * Math.min(deltaSeconds, MAX_FRAME_SECONDS);
-      assertJulianDate(next);
-      return { jd: next };
+      const clamped = Math.min(Math.max(next, VALID_JD_MIN), VALID_JD_MAX);
+      assertJulianDate(clamped);
+      const hitBound = clamped !== next;
+      return { jd: clamped, playing: !hitBound };
     }),
   focus: "overview",
   setFocus: (focus) => set({ focus }),

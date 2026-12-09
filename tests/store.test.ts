@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { J2000_JD } from "@/astro/constants";
+import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { assertJulianDate } from "@/astro/time";
 import { MAX_FRAME_SECONDS, useStore } from "@/state/store";
 
@@ -43,5 +44,63 @@ describe("tick", () => {
     tick(10);
 
     expect(useStore.getState().jd).toBeCloseTo(START + rate * MAX_FRAME_SECONDS);
+  });
+});
+
+describe("valid range", () => {
+  it("stops on the upper bound and pauses when playing forward past it", () => {
+    useStore.setState({ jd: VALID_JD_MAX, rate: 1, playing: true });
+    const { tick } = useStore.getState();
+
+    tick(0.0625);
+
+    expect(useStore.getState().jd).toBeCloseTo(VALID_JD_MAX);
+    expect(useStore.getState().playing).toBeFalsy();
+  });
+
+  it("stops on the lower bound and pauses when playing backwards past it", () => {
+    useStore.setState({ jd: VALID_JD_MIN, rate: -1, playing: true });
+    const { tick } = useStore.getState();
+
+    tick(0.0625);
+
+    expect(useStore.getState().jd).toBeCloseTo(VALID_JD_MIN);
+    expect(useStore.getState().playing).toBeFalsy();
+  });
+
+  it("keeps playing when a frame lands exactly on a bound", () => {
+    const beforeBound = VALID_JD_MAX - 0.0625;
+    assertJulianDate(beforeBound);
+    useStore.setState({ jd: beforeBound, rate: 1, playing: true });
+    const { tick } = useStore.getState();
+
+    tick(0.0625);
+
+    expect(useStore.getState().jd).toBeCloseTo(VALID_JD_MAX);
+    expect(useStore.getState().playing).toBeTruthy();
+  });
+
+  it("clamps setJd above the range to the upper bound", () => {
+    useStore.setState({ jd: START, rate: 1, playing: true });
+    const { setJd } = useStore.getState();
+
+    const aboveJd = VALID_JD_MAX + 5;
+    assertJulianDate(aboveJd);
+    setJd(aboveJd);
+
+    expect(useStore.getState().jd).toBeCloseTo(VALID_JD_MAX);
+    expect(useStore.getState().playing).toBeTruthy();
+  });
+
+  it("clamps setJd below the range to the lower bound", () => {
+    useStore.setState({ jd: START, rate: 1, playing: true });
+    const { setJd } = useStore.getState();
+
+    const belowJd = VALID_JD_MIN - 5;
+    assertJulianDate(belowJd);
+    setJd(belowJd);
+
+    expect(useStore.getState().jd).toBeCloseTo(VALID_JD_MIN);
+    expect(useStore.getState().playing).toBeTruthy();
   });
 });

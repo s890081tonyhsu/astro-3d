@@ -1,10 +1,11 @@
+import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { dateToJd, jdToDate } from "@/astro/time";
 
 import type { JulianDate } from "@/astro/time";
 
-/** The Kepler elements in use are valid for 1800–2050 (plan.md). */
-export const MIN_DAY = "1800-01-01";
-export const MAX_DAY = "2050-12-31";
+/** Bounds for `<input type="date">`, from the range the Kepler elements are valid for. */
+export const MIN_DAY = formatDay(VALID_JD_MIN);
+export const MAX_DAY = formatDay(VALID_JD_MAX);
 
 /** `jd` as a UTC calendar day, "YYYY-MM-DD", the format `<input type="date">` uses. */
 export function formatDay(jd: JulianDate): string {

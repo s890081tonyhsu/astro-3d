@@ -1,3 +1,5 @@
+import { dateToJd } from "./time";
+
 export const planets = [
   "mercury",
   "venus",
@@ -26,6 +28,10 @@ export type Element = {
   /** longitude of the ascending node, deg */
   longNode: number;
 };
+
+/** First and last instants Table 1 is fitted to (1800–2050); outside it the error grows. */
+export const VALID_JD_MIN = dateToJd(new Date("1800-01-01T00:00:00Z"));
+export const VALID_JD_MAX = dateToJd(new Date("2050-12-31T00:00:00Z"));
 
 /** Change per Julian century, in each element's unit */
 type CenturyRates = Element;
