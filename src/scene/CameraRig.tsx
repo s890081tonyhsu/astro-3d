@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, Mesh, PerspectiveCamera, Vector3 } from "three";
 
+import { elements } from "@/astro/elements";
 import { focusDistance } from "@/scene/lens";
 import { useStore } from "@/state/store";
 
@@ -10,6 +11,15 @@ const { ACTION } = CameraControlsImpl;
 
 /** Share of the view's shorter side the focused planet spans once the fly-in ends. */
 const FOCUS_FILL = 0.5;
+
+/** Radius the overview frames around the Sun, in au: Jupiter's whole orbit. */
+const OVERVIEW_RADIUS = elements.jupiter.a * (1 + elements.jupiter.e);
+
+/** Share of the view's shorter side that OVERVIEW_RADIUS spans. */
+const OVERVIEW_FILL = 1;
+
+/** Unit vector from the Sun to the overview camera, about 34° above the ecliptic. */
+const OVERVIEW_DIRECTION = new Vector3(0, 2, 3).normalize();
 
 /**
  * Fly-in state, kept relative to the focused planet so the planet's own motion never shows up as
@@ -61,6 +71,14 @@ function startFlight(controls: CameraControlsImpl, planet: Vector3, endDistance:
   };
 }
 
+/** Camera position that frames OVERVIEW_RADIUS around the Sun. */
+function overviewPosition(camera: PerspectiveCamera): Vector3 {
+  const { fov, aspect } = camera;
+  const distance = focusDistance(OVERVIEW_RADIUS, fov, aspect, OVERVIEW_FILL);
+
+  return OVERVIEW_DIRECTION.clone().multiplyScalar(distance);
+}
+
 const DAMP_LAMBDA = 8;
 const LOG_DIST_EPSILON = 0.002;
 const LOOK_OFFSET_EPSILON_SQ = 0.001 * 0.001;
@@ -94,6 +112,8 @@ export function CameraRig() {
   const controls = useRef<CameraControls>(null);
   const target = useRef<Mesh | null>(null);
   const flight = useRef<Flight | null>(null);
+  // The first overview is set without a transition, so the page opens already framed.
+  const hasFramed = useRef(false);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const focus = useStore((state) => state.focus);
@@ -107,7 +127,11 @@ export function CameraRig() {
       flight.current = null;
       c.enabled = true;
       setTruck(c, true);
-      void c.reset(true);
+      if (!(camera instanceof PerspectiveCamera)) return;
+
+      const position = overviewPosition(camera);
+      void c.setLookAt(position.x, position.y, position.z, 0, 0, 0, hasFramed.current);
+      hasFramed.current = true;
       return;
     }
 
