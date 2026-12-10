@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
+import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
 import { Planet } from "@/scene/Planet";
@@ -20,13 +21,14 @@ import type { FocusTarget } from "@/state/store";
 const resetFocus = () => useStore.getState().setFocus("overview");
 
 export default function App() {
-  const [{ logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
+  const [{ fov, logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
     focus: {
       value: useStore.getState().focus,
       options: ["overview", ...planets] as FocusTarget[],
       label: "聚焦",
       onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
     },
+    fov: { value: 65, min: 30, max: 120, step: 1, label: "對角視角" },
     logDepth: { value: true, label: "log depth" },
     planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
     sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
@@ -51,6 +53,7 @@ export default function App() {
         camera={{ position: [0, 2, 3], near: 1e-6, far: 1e3 }}
         onPointerMissed={resetFocus}
       >
+        <DiagonalFov degrees={fov} />
         <color attach="background" args={["#000"]} />
         <ambientLight intensity={0.05} />
         <SolarSystemRoot>

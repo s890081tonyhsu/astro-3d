@@ -1,14 +1,15 @@
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { MathUtils, Mesh, Vector3 } from "three";
+import { MathUtils, Mesh, PerspectiveCamera, Vector3 } from "three";
 
+import { focusDistance } from "@/scene/lens";
 import { useStore } from "@/state/store";
 
 const { ACTION } = CameraControlsImpl;
 
-/** Final camera distance from the focused planet, in planet radii. */
-const FOCUS_DISTANCE_RADII = 3;
+/** Share of the view's shorter side the focused planet spans once the fly-in ends. */
+const FOCUS_FILL = 0.5;
 
 /**
  * Fly-in state, kept relative to the focused planet so the planet's own motion never shows up as
@@ -19,7 +20,7 @@ type Flight = {
   direction: Vector3;
   /** ln of the camera–planet distance, distance in au. */
   logDistance: number;
-  /** ln of FOCUS_DISTANCE_RADII planet radii, in au. */
+  /** ln of the final distance, at which the planet spans FOCUS_FILL of the view, in au. */
   logDistanceEnd: number;
   /**
    * Look-at point minus the planet position, divided by the camera–planet distance; eases to
@@ -42,14 +43,14 @@ function setTruck(controls: CameraControlsImpl, on: boolean) {
 }
 
 /** The fly-in's starting state, from the current camera pose. */
-function startFlight(controls: CameraControlsImpl, planet: Vector3, radius: number): Flight {
+function startFlight(controls: CameraControlsImpl, planet: Vector3, endDistance: number): Flight {
   const cameraPosition = controls.getPosition(new Vector3());
   const cameraTarget = controls.getTarget(new Vector3());
   const distance = cameraPosition.distanceTo(planet);
 
   const direction = cameraPosition.clone().sub(planet).normalize();
   const logDistance = Math.log(distance);
-  const logDistanceEnd = Math.log(radius * FOCUS_DISTANCE_RADII);
+  const logDistanceEnd = Math.log(endDistance);
   const lookOffset = cameraTarget.clone().sub(planet).divideScalar(distance);
 
   return {
@@ -94,6 +95,7 @@ export function CameraRig() {
   const target = useRef<Mesh | null>(null);
   const flight = useRef<Flight | null>(null);
   const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
   const focus = useStore((state) => state.focus);
 
   useEffect(() => {
@@ -116,10 +118,13 @@ export function CameraRig() {
     // is not in matrixWorld yet.
     object.updateWorldMatrix(true, false);
     target.current = object;
-    flight.current = startFlight(c, object.getWorldPosition(new Vector3()), worldRadius(object));
+    if (!(camera instanceof PerspectiveCamera)) return;
+
+    const endDistance = focusDistance(worldRadius(object), camera.fov, camera.aspect, FOCUS_FILL);
+    flight.current = startFlight(c, object.getWorldPosition(new Vector3()), endDistance);
     c.enabled = false;
     setTruck(c, false);
-  }, [focus, scene]);
+  }, [focus, scene, camera]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
