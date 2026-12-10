@@ -1,9 +1,9 @@
 import { planets } from "@/astro/elements";
+import { useStore } from "@/state/store";
 
 import type { Planet } from "@/astro/elements";
 
 import { labelElements } from "./elements";
-import { useStore } from "@/state/store";
 
 /** Display names. Ids stay the keys everywhere else; to translate, swap this for one map per locale. */
 const PLANET_NAME: Record<Planet, string> = {

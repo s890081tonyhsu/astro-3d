@@ -23,11 +23,11 @@ export function LabelTracker() {
 
       planet.getWorldPosition(projected).project(camera);
       if (projected.z > 1) {
-        element.style.visibility = 'hidden';
+        element.style.visibility = "hidden";
         continue;
       }
 
-      element.style.visibility = 'visible';
+      element.style.visibility = "visible";
 
       const x = (projected.x * 0.5 + 0.5) * size.width;
       const y = (-projected.y * 0.5 + 0.5) * size.height;
