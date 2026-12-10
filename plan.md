@@ -28,7 +28,7 @@ MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度�
 | 點選天體聚焦、鏡頭平滑飛行             | ✓   |          |
 | 天體名稱標籤                           | ✓   |          |
 | 縮放模式：示意比例 / 真實比例          | ✓   |          |
-| 行星貼圖（NASA 3D Resources）          | ✓   |          |
+| 行星貼圖（Solar System Scope）         | ✓   |          |
 | 行星自轉軸傾角與自轉                   |     | ✓        |
 | 月球、伽利略衛星（Horizons 預抓資料）  |     | ✓        |
 | 冥王星、穀神星、哈雷彗星等小天體       |     | ✓        |
@@ -46,7 +46,8 @@ MVP 用 JPL 公布的克卜勒近似根數在前端即時算位置，不需網�
 | [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html)         | MVP 八大行星位置與軌道線                     | 根數表抄進 `src/data/elements.ts`，前端計算 | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
 | [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)               | 第二階段衛星、小天體、探測器；MVP 驗證用基準 | `EPHEM_TYPE=VECTORS`，建置時抓取，輸出 JSON | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段                  |
 | [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley）              | 建置腳本呼叫                                | —                                                            |
-| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 行星貼圖、探測器 GLB 模型                    | 下載後放 `public/textures`、`public/models` | 遵守 NASA 媒體使用準則                                       |
+| [Solar System Scope](https://www.solarsystemscope.com/textures/)             | 行星與太陽貼圖（2K）                         | 放 `public/textures`，出處見 `CREDITS.md`   | CC BY 4.0，需標示來源；色彩略加飽和                          |
+| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 探測器 GLB 模型（第二階段）                  | 下載後放 `public/models`                    | 遵守 NASA 媒體使用準則                                       |
 
 **Horizons 預抓管線（第二階段）**
 
@@ -104,6 +105,14 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 全景框住木星遠日點 a(1 + e) ≈ 5.45 au，讓它佔畫面短邊（`OVERVIEW_FILL = 1`），從黃道面上方約 34° 看向太陽。鏡頭距離同樣由 `focusDistance` 推得。開頁時直接定位不做過場，回到全景時以 `setLookAt` 平滑過去。框到海王星（30 au）時內行星會擠在中央約 5% 的區域，所以只框到木星，外行星靠縮放查看。
 - 距離只在進入全景時計算，改變視窗大小不會重新取景，以免蓋掉使用者自己的縮放。
 
+**行星貼圖**
+
+- 來源用 Solar System Scope 的 2K 貼圖（CC BY 4.0）。NASA 3D Resources 缺太陽、水星、天王星，解析度也不一致。檔名改為天體 id，出處與原檔名記在 `public/textures/CREDITS.md`。
+- 只有材質包在 `Suspense` 裡，fallback 是純色材質。mesh、ref、name 不變，貼圖載入期間聚焦與標籤照常運作；若整個 mesh 被暫停替換，`CameraRig` 可能抓住 fallback 的 mesh。太陽用 `meshBasicMaterial`，不受自己的光源照明。
+- 球體的極軸是 three.js 的 local Y，在 `SolarSystemRoot` 底下會躺在黃道面上，所以 mesh 加上 `POLE_UP`（`ECLIPTIC_TO_Y_UP` 的反向）轉正。土星環、轉軸傾角與自轉排在貼圖之後。
+- 待辦：海王星貼圖是 Voyager 時期加強對比後的深藍。Irwin 等人 2024 年重新校正後，海王星與天王星同為淡綠藍。之後可做一張降飽和的版本，並在 `CREDITS.md` 註明修改。
+- 待決：球體分段 32×16 近看輪廓有稜角，驗收第 4 項時再決定是否改 64×32。
+
 ## 技術架構
 
 架構分成四層：DOM 介面只改 Zustand store；`astro/` 是不依賴 React 與 three 的純函式；R3F 場景在 `useFrame` 內讀 store、呼叫 `astro/`，直接改 mesh，整個播放過程不觸發 React render。
@@ -117,19 +126,17 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 ```tsx
 <App>
   <Canvas gl={{ logarithmicDepthBuffer: true }}>
-    <Suspense fallback={null}>
-      <SolarSystemRoot>
+    <SolarSystemRoot>
+      {" "}
+      {/* group rotation [-π/2, 0, 0] */}
+      <OriginShift>
         {" "}
-        {/* group rotation [-π/2, 0, 0] */}
-        <OriginShift>
-          {" "}
-          {/* position = −焦點，每幀更新 */}
-          <Sun />
-          <Planet id="earth" /> {/* ×8，useFrame 寫 position */}
-          <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
-        </OriginShift>
-      </SolarSystemRoot>
-    </Suspense>
+        {/* position = −焦點，每幀更新 */}
+        <Sun />
+        <Planet id="earth" /> {/* ×8，useFrame 寫 position；材質各自包 Suspense */}
+        <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
+      </OriginShift>
+    </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
