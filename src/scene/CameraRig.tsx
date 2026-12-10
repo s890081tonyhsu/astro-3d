@@ -117,6 +117,7 @@ export function CameraRig() {
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const focus = useStore((state) => state.focus);
+  const scale = useStore((state) => state.scale);
 
   useEffect(() => {
     const c = controls.current;
@@ -149,6 +150,23 @@ export function CameraRig() {
     c.enabled = false;
     setTruck(c, false);
   }, [focus, scene, camera]);
+
+  // A scale switch resizes the focused planet by about 1000×, so fly again to the new focus
+  // distance. Separate from the focus effect: in overview a switch must not reset the camera.
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+
+    const t = target.current;
+    if (!t) return;
+
+    if (!(camera instanceof PerspectiveCamera)) return;
+
+    const endDistance = focusDistance(worldRadius(t), camera.fov, camera.aspect, FOCUS_FILL);
+    flight.current = startFlight(c, t.getWorldPosition(new Vector3()), endDistance);
+    c.enabled = false;
+    setTruck(c, false);
+  }, [scale, camera]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

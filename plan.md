@@ -93,7 +93,9 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 | 示意比例（預設） | 真實半徑 × 約 1,000–3,000，並設最小像素尺寸 | 真實 AU  | 看清排列與運行         |
 | 真實比例         | 真實半徑                                    | 真實 AU  | 體會尺度，靠標籤找行星 |
 
-示意比例的倍率在實作時調到「內行星不互相重疊」為止，介面上明示「非真實比例」。
+示意比例的倍率在實作時調到「內行星不互相重疊」為止，介面上明示「非真實比例」。最小像素尺寸延到 MVP 之後：太小的行星仍可點標籤找到，而且它每幀改動 mesh 的 scale，`CameraRig` 的 `worldRadius` 得改讀未放大的半徑，否則從遠處聚焦會算出過遠的距離。
+
+比例模式存在 store（`scale`），Leva 的倍率只在示意比例生效。聚焦中切換比例時，行星大小變約 1000 倍，鏡頭以 log 飛行重新飛到新的聚焦距離；全景中切換則不動鏡頭。
 
 **鏡頭視角**
 
@@ -133,7 +135,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
   </Canvas>
   <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
-  <Timeline /> <Hud /> <ScaleToggle />
+  <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
 </App>
 ```
 
@@ -156,7 +158,7 @@ src/
   astro/    elements.ts  kepler.ts  time.ts  frames.ts  hermite.ts
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx
-  ui/       Timeline.tsx  Hud.tsx  ScaleToggle.tsx
+  ui/       Timeline.tsx  ScaleToggle.tsx
 scripts/    fetch-ephemeris.ts
 public/     textures/  ephemeris/
 tests/      positions.test.ts
@@ -197,7 +199,7 @@ MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚�
 - [ ] 桌機 Chrome 全景與聚焦狀態均維持 60 fps（以 drei `<StatsGl />` 或 DevTools 量測）
 - [ ] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting
 - [x] 時間軸以 1 天/秒 播放時，React DevTools Profiler 顯示元件不每幀重繪
-- [ ] 示意 / 真實比例切換後聚焦對象不變，且介面標示目前模式
+- [x] 示意 / 真實比例切換後聚焦對象不變，且介面標示目前模式
 
 ## 參考資料
 

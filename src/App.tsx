@@ -14,6 +14,7 @@ import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { useStore } from "@/state/store";
 import { Labels } from "@/ui/Labels";
+import { ScaleToggle } from "@/ui/ScaleToggle";
 import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
@@ -33,6 +34,9 @@ export default function App() {
     planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
     sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
   }));
+  const scale = useStore((state) => state.scale);
+  const planetRadiusScale = scale === "illustrative" ? planetScale : 1;
+  const sunRadiusScale = scale === "illustrative" ? sunScale : 1;
 
   // Focus also changes outside the panel (Esc); mirror it back without re-rendering App.
   useEffect(
@@ -57,9 +61,9 @@ export default function App() {
         <color attach="background" args={["#000"]} />
         <ambientLight intensity={0.05} />
         <SolarSystemRoot>
-          <Sun radiusScale={sunScale} />
+          <Sun radiusScale={sunRadiusScale} />
           {planets.map((id) => (
-            <Planet key={id} id={id} radiusScale={planetScale} />
+            <Planet key={id} id={id} radiusScale={planetRadiusScale} />
           ))}
           {planets.map((id) => (
             <OrbitLine key={id} id={id} />
@@ -74,6 +78,7 @@ export default function App() {
       </Canvas>
       <Labels className="ui-labels" />
       <Timeline className="ui-timeline" />
+      <ScaleToggle className="ui-scale" />
     </>
   );
 }

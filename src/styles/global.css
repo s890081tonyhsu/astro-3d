@@ -42,8 +42,28 @@ body {
   opacity: 0.9;
 }
 
-.ui-timeline button[aria-pressed="true"] {
+.ui-timeline button[aria-pressed="true"],
+.ui-scale button[aria-pressed="true"] {
   outline: 2px solid #4f86f7;
+}
+
+.ui-scale {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px;
+  background: rgb(0 0 0 / 60%);
+  opacity: 0.9;
+  font-size: 12px;
+}
+
+.ui-scale p {
+  margin: 0;
 }
 
 /* Overlay for planet labels; only the labels take pointer events, the canvas gets the rest */

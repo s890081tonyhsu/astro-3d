@@ -8,6 +8,9 @@ import type { JulianDate } from "@/astro/time";
 
 export type FocusTarget = Planet | "overview";
 
+/** "illustrative" enlarges bodies so they show from afar; "real" draws them at true size. */
+export type ScaleMode = "illustrative" | "real";
+
 type State = {
   jd: JulianDate;
   /** Simulated days per real second; negative plays backwards. */
@@ -20,6 +23,8 @@ type State = {
   tick: (deltaSeconds: number) => void;
   focus: FocusTarget;
   setFocus: (focus: FocusTarget) => void;
+  scale: ScaleMode;
+  setScale: (scale: ScaleMode) => void;
 };
 
 export const MAX_FRAME_SECONDS = 0.1;
@@ -48,4 +53,6 @@ export const useStore = create<State>()((set) => ({
     }),
   focus: "overview",
   setFocus: (focus) => set({ focus }),
+  scale: "illustrative",
+  setScale: (scale) => set({ scale }),
 }));
