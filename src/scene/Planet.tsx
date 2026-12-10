@@ -1,5 +1,6 @@
+import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useRef } from "react";
 
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Mesh } from "three";
@@ -7,6 +8,7 @@ import type { Mesh } from "three";
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
+import { POLE_UP } from "@/scene/orientation";
 import { useStore } from "@/state/store";
 
 import type { Planet as PlanetId } from "@/astro/elements";
@@ -21,6 +23,12 @@ const COLOR: Record<PlanetId, string> = {
   uranus: "#a5e3e0",
   neptune: "#4b70dd",
 };
+
+/** Equirectangular color map; loading suspends, so the solid-color fallback shows until then. */
+function PlanetMaterial({ id }: { id: PlanetId }) {
+  const texture = useTexture(`/textures/${id}.jpg`);
+  return <meshStandardMaterial map={texture} />;
+}
 
 type Props = {
   id: PlanetId;
@@ -51,9 +59,13 @@ export function Planet({ id, radiusScale }: Props) {
   useFrame(() => place(id));
 
   return (
-    <mesh ref={ref} name={id} onClick={handleClick}>
+    <mesh ref={ref} name={id} rotation={POLE_UP} onClick={handleClick}>
       <sphereGeometry args={[radius, 32, 16]} />
-      <meshStandardMaterial color={COLOR[id]} />
+      {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
+          working while the texture loads. */}
+      <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
+        <PlanetMaterial id={id} />
+      </Suspense>
     </mesh>
   );
 }
