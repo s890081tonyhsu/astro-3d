@@ -1,6 +1,6 @@
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Mesh } from "three";
@@ -8,7 +8,7 @@ import type { Mesh } from "three";
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
-import { POLE_UP } from "@/scene/orientation";
+import { bodyQuaternion } from "@/scene/orientation";
 import { SaturnRing } from "@/scene/SaturnRing";
 import { useStore } from "@/state/store";
 
@@ -40,6 +40,7 @@ type Props = {
 export function Planet({ id, radiusScale }: Props) {
   const ref = useRef<Mesh>(null);
   const radius = (PLANET_RADIUS_KM[id] / AU_KM) * radiusScale;
+  const quaternion = useMemo(() => bodyQuaternion(id), [id]);
 
   const place = (planetId: PlanetId) => {
     if (!ref.current) return;
@@ -60,7 +61,7 @@ export function Planet({ id, radiusScale }: Props) {
   useFrame(() => place(id));
 
   return (
-    <mesh ref={ref} name={id} rotation={POLE_UP} onClick={handleClick}>
+    <mesh ref={ref} name={id} quaternion={quaternion} onClick={handleClick}>
       <sphereGeometry args={[radius, 32, 16]} />
       {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
           working while the texture loads. */}

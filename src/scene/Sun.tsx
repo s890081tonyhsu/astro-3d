@@ -3,9 +3,10 @@ import { Suspense } from "react";
 
 import { SUN_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
-import { POLE_UP } from "@/scene/orientation";
+import { bodyQuaternion } from "@/scene/orientation";
 
 const SUN_COLOR = "#ffcc33";
+const SUN_QUATERNION = bodyQuaternion("sun");
 
 /** Unlit, like the fallback: the Sun is the light source. */
 function SunMaterial() {
@@ -18,7 +19,7 @@ export function Sun({ radiusScale }: { radiusScale: number }) {
 
   return (
     <>
-      <mesh rotation={POLE_UP}>
+      <mesh quaternion={SUN_QUATERNION}>
         <sphereGeometry args={[radius, 32, 16]} />
         <Suspense fallback={<meshBasicMaterial color={SUN_COLOR} />}>
           <SunMaterial />

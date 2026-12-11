@@ -1,3 +1,9 @@
+import { Matrix4, Quaternion, Vector3 } from "three";
+
+import { bodyAxes } from "@/astro/poles";
+
+import type { Body } from "@/astro/poles";
+
 type Euler = [number, number, number];
 
 /**
@@ -7,7 +13,16 @@ type Euler = [number, number, number];
 export const ECLIPTIC_TO_Y_UP: Euler = [-Math.PI / 2, 0, 0];
 
 /**
- * Rotation for a sphere under SolarSystemRoot that turns its poles (three.js local Y) onto the
- * ecliptic pole (Z there). Without it the poles lie in the ecliptic plane.
+ * Turns a sphere under SolarSystemRoot so its poles (three.js local Y) lie along the body's pole,
+ * and its local X along the body's node, where the spin round measures the prime meridian from.
  */
-export const POLE_UP: Euler = [Math.PI / 2, 0, 0];
+export function bodyQuaternion(body: Body): Quaternion {
+  const { pole, node } = bodyAxes(body);
+
+  const X = new Vector3(...node);
+  const Y = new Vector3(...pole);
+  const Z = new Vector3().crossVectors(X, Y);
+  const matrix = new Matrix4().makeBasis(X, Y, Z);
+
+  return new Quaternion().setFromRotationMatrix(matrix);
+}
