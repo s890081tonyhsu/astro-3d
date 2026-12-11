@@ -9,6 +9,7 @@ import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
 import { POLE_UP } from "@/scene/orientation";
+import { SaturnRing } from "@/scene/SaturnRing";
 import { useStore } from "@/state/store";
 
 import type { Planet as PlanetId } from "@/astro/elements";
@@ -66,6 +67,7 @@ export function Planet({ id, radiusScale }: Props) {
       <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
         <PlanetMaterial id={id} />
       </Suspense>
+      {id === "saturn" && <SaturnRing radiusScale={radiusScale} />}
     </mesh>
   );
 }

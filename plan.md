@@ -29,6 +29,7 @@ MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度�
 | 天體名稱標籤                           | ✓   |          |
 | 縮放模式：示意比例 / 真實比例          | ✓   |          |
 | 行星貼圖（Solar System Scope）         | ✓   |          |
+| 土星環                                 | ✓   |          |
 | 行星自轉軸傾角與自轉                   |     | ✓        |
 | 月球、伽利略衛星（Horizons 預抓資料）  |     | ✓        |
 | 冥王星、穀神星、哈雷彗星等小天體       |     | ✓        |
@@ -109,9 +110,18 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 - 來源用 Solar System Scope 的 2K 貼圖（CC BY 4.0）。NASA 3D Resources 缺太陽、水星、天王星，解析度也不一致。檔名改為天體 id，出處與原檔名記在 `public/textures/CREDITS.md`。
 - 只有材質包在 `Suspense` 裡，fallback 是純色材質。mesh、ref、name 不變，貼圖載入期間聚焦與標籤照常運作；若整個 mesh 被暫停替換，`CameraRig` 可能抓住 fallback 的 mesh。太陽用 `meshBasicMaterial`，不受自己的光源照明。
-- 球體的極軸是 three.js 的 local Y，在 `SolarSystemRoot` 底下會躺在黃道面上，所以 mesh 加上 `POLE_UP`（`ECLIPTIC_TO_Y_UP` 的反向）轉正。土星環、轉軸傾角與自轉排在貼圖之後。
+- 球體的極軸是 three.js 的 local Y，在 `SolarSystemRoot` 底下會躺在黃道面上，所以 mesh 加上 `POLE_UP`（`ECLIPTIC_TO_Y_UP` 的反向）轉正。轉軸傾角與自轉排在土星環之後。
 - 待辦：海王星貼圖是 Voyager 時期加強對比後的深藍。Irwin 等人 2024 年重新校正後，海王星與天王星同為淡綠藍。之後可做一張降飽和的版本，並在 `CREDITS.md` 註明修改。
 - 待決：球體分段 32×16 近看輪廓有稜角，驗收第 4 項時再決定是否改 64×32。
+
+**土星環**
+
+- 貼圖是 Solar System Scope 的 `2k_saturn_ring_alpha.png`（2048×125，RGBA），由左到右對應內緣到外緣，縫隙靠 alpha 透明。涵蓋半徑 74,500–140,220 km（C 環內緣到 F 環），由貼圖反推：卡西尼環縫 117,580–122,170 km 落在寬度的 0.67–0.71。數值放在 `SATURN_RING_KM`。
+- `RingGeometry` 內建的 UV 把圓盤投影到正方形，條狀貼圖會被拉歪。`applyRadialUvs` 改寫成 u = (r − inner) / (outer − inner)、v = 0.5，並 clamp 到 [0, 1]：position 存成 float32，內緣頂點的半徑會比 inner 小約 1e-8。
+- 環掛在土星 mesh 底下，跟著 `POLE_UP`（之後的轉軸傾角）轉，點到環也會聚焦土星；半徑同樣乘上 `radiusScale`。`RING_FLAT` 把環從 XY 平面轉到 local XZ（赤道面）。geometry 是用 prop 傳進去的，R3F 不會自動 dispose，由 effect cleanup 處理。
+- 材質用 `meshBasicMaterial`（`DoubleSide`、`transparent`）。`meshStandardMaterial` 依法線打光，背面全暗；目前也還沒有轉軸傾角，環躺在黃道面上，陽光幾乎平貼著掠過。改用不受光照的材質，代價是看不到土星投在環上的影子，之後用 shader 補。
+- 環的 `Suspense` fallback 是 `null`：聚焦只看土星本體，環等貼圖載完再出現即可。
+- 待辦：出現第二顆有環的行星時，再泛化成 `RINGS` 設定表與 `<PlanetRing id>`。
 
 ## 技術架構
 
@@ -133,7 +143,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
         {" "}
         {/* position = −焦點，每幀更新 */}
         <Sun />
-        <Planet id="earth" /> {/* ×8，useFrame 寫 position；材質各自包 Suspense */}
+        <Planet id="earth" /> {/* ×8，useFrame 寫 position；材質包 Suspense；土星掛環 */}
         <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
       </OriginShift>
     </SolarSystemRoot>
@@ -164,11 +174,11 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   astro/    elements.ts  kepler.ts  time.ts  frames.ts  hermite.ts
   state/    store.ts
-  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx
+  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx  SaturnRing.tsx  ringUv.ts
   ui/       Timeline.tsx  ScaleToggle.tsx
 scripts/    fetch-ephemeris.ts
 public/     textures/  ephemeris/
-tests/      positions.test.ts
+tests/      positions.test.ts  ringUv.test.ts
 ```
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。

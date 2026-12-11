@@ -13,3 +13,7 @@ export const PLANET_RADIUS_KM: Record<Planet, number> = {
   uranus: 25_362,
   neptune: 24_622,
 };
+
+// Radii (km) that the ring texture spans: C ring inner edge to F ring. Read off the texture: the
+// Cassini division (117,580–122,170 km) falls at 0.67–0.71 of its width.
+export const SATURN_RING_KM = { inner: 74_500, outer: 140_220 } as const;
