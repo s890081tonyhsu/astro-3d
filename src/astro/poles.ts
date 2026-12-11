@@ -1,4 +1,7 @@
+import { J2000_JD } from "./constants";
+
 import type { Planet } from "./elements";
+import type { JulianDate } from "./time";
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -42,8 +45,8 @@ export function equatorialToEcliptic([x, y, z]: Direction): Direction {
 
 /**
  * A body's axes in the J2000 ecliptic frame, as unit vectors: `pole` is its north pole and `node`
- * is where its equator crosses Earth's equator going north (the IAU's Q, at α₀ + 90°). Spin is
- * measured from `node`, so the spin round needs it as well as the pole.
+ * is where its equator crosses Earth's equator going north (the IAU's Q, at α₀ + 90°), which
+ * `rotationAngle` is measured from.
  */
 export function bodyAxes(body: Body): { pole: Direction; node: Direction } {
   const { ra, dec } = POLES[body];
@@ -60,4 +63,35 @@ export function bodyAxes(body: Body): { pole: Direction; node: Direction } {
   const nodeEq: Direction = [-sinA0, cosA0, 0];
 
   return { pole: equatorialToEcliptic(poleEq), node: equatorialToEcliptic(nodeEq) };
+}
+
+/**
+ * Prime meridian angle W = w0 + rate · d, deg, with d in days from J2000; same IAU report. Only
+ * the linear terms: the periodic ones are at most 0.5° (Neptune). Negative rates are retrograde
+ * (Venus, Uranus). Neptune's rate is Karkoschka's 15.97 h period, not the Fact Sheet's 16.11 h.
+ */
+export const SPIN: Record<Body, { w0: number; rate: number }> = {
+  sun: { w0: 84.176, rate: 14.1844 },
+  mercury: { w0: 329.5988, rate: 6.1385108 },
+  venus: { w0: 160.2, rate: -1.4813688 },
+  earth: { w0: 190.147, rate: 360.9856235 },
+  mars: { w0: 176.049863, rate: 350.891982443297 },
+  jupiter: { w0: 284.95, rate: 870.536 },
+  saturn: { w0: 38.9, rate: 810.7939024 },
+  uranus: { w0: 203.81, rate: -501.1600928 },
+  neptune: { w0: 249.978, rate: 541.1397757 },
+};
+
+/**
+ * W at `jd`, deg in [0, 360): the angle from `node` to the prime meridian, counterclockwise seen
+ * from the north pole. `jd` is UTC where IAU wants TDB; the 69 s turns Earth by only 0.3°.
+ */
+export function rotationAngle(body: Body, jd: JulianDate): number {
+  const { w0, rate } = SPIN[body];
+
+  const d = jd - J2000_JD;
+  const w = w0 + rate * d;
+  const wrapped = ((w % 360) + 360) % 360;
+
+  return wrapped;
 }

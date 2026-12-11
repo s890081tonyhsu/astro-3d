@@ -126,12 +126,24 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 **自轉軸傾角**
 
-- 資料用 IAU WGCCRE 2015 報告（Archinal et al. 2018）各天體北極的赤經 α₀、赤緯 δ₀，放在 `POLES`。只給傾角（例如地球 23.44°）決定不了傾斜的方向，季節會錯；IAU 的極軸連方向都對，下一輪自轉的 W 也是同一套定義。
+- 資料用 IAU WGCCRE 2015 報告（Archinal et al. 2018）各天體北極的赤經 α₀、赤緯 δ₀，放在 `POLES`。只給傾角（例如地球 23.44°）決定不了傾斜的方向，季節會錯；IAU 的極軸連方向都對，自轉的 W 也是同一套定義。
 - 固定在 J2000：不算世紀變化率（1800–2050 年內極軸最多移動約 0.5°），週期項代入 T = 0 的值。火星的週期項很大，忽略會差 1.3°。
 - IAU 的「北極」是位在不變平面北側的那一極。金星與天王星因此是 2.6° 與 82.2° 加上逆向自轉，而不是 Fact Sheet 的 177.4° 與 97.8°。
 - `astro/poles.ts` 的 `bodyAxes` 算出極軸 pole 與節點 node（天體赤道往北穿過地球赤道之處，位於 α₀ + 90°），再繞 X 轉 −ε（`OBLIQUITY_J2000_DEG`）從赤道座標換到黃道座標。`scene/orientation.ts` 的 `bodyQuaternion` 用 `makeBasis(node, pole, node × pole)` 組出 mesh 的旋轉，取代原本的 `POLE_UP`（它是 node = X、pole = Z 時的特例）。自轉只要再繞 local Y 轉 W。
 - 太陽一起傾斜（7.25°）；土星環掛在土星 mesh 底下，自動跟著傾斜。
 - 測試用 JPL 軌道根數的 I、Ω 算出軌道法線，與 NASA Fact Sheet 的傾角比對，容差 0.05°；另檢查單位長度、node 與 pole 垂直、node 落在地球赤道上。季節方向手動驗算過：地球北極與太陽方向的夾角在 6 月與 12 月至日分別是 66.6° 與 113.4°。
+
+**自轉**
+
+- 本初子午線角 W = W₀ + Ẇ·d（d 為距 J2000 的日數），同一份 IAU 報告，放在 `SPIN`；`rotationAngle` 把 W 換到 [0, 360)。只取線性項，週期項最多 0.5°（海王星）。速率為負代表逆向自轉（金星、天王星）。
+- 海王星用 Karkoschka 測得的 15.97 h，不是 Fact Sheet 的 16.11 h（Voyager）。其餘行星換算成週期後與 Fact Sheet 一致。
+- 場景時間是 UTC，IAU 要的是 TDB，差 69 秒只讓地球多轉 0.3°，不處理。
+- `SphereGeometry` 的貼圖中線（u = 0.5）在 local +X，也就是 node 的方向，所以 `applySpin` 寫入 tilt × 繞 local Y 轉 W，本初子午線就落在 IAU 定義的位置；順序反過來會變成繞黃道的 Y 軸轉。每幀呼叫，共用一個 scratch 四元數。
+- 行星在 `place()` 裡和位置一起更新，傾角改成模組層的 `TILT` 表，`place` 不讀 render 期間的值；太陽另用 `useFrame`。土星環跟著土星轉，貼圖是同心圓，看不出差別。
+- 高倍速播放時每幀轉超過半圈，會看到亂跳或反轉（車輪效應）。目前照實轉，自轉角一律由 JD 決定；之後真的影響觀看再處理。
+- 測試：W 在 J2000 等於 W₀、範圍在 [0, 360)、金星與天王星往回轉（取 0.1 天，讓單步轉角小於 180°）。獨立檢查：任一天 UTC 12:00 格林威治在地球赤道面上朝向太陽、00:00 背對太陽，差距在均時差以內（最大約 4.1°，加上 W₀ 模型誤差）。`applySpin` 搭配 `bodyQuaternion` 把 local +X 轉到 cos W · node + sin W · (pole × node)，鎖住自轉方向。
+- 瀏覽器確認：16:11 UTC 聚焦地球時，向陽面中央是南美洲（太陽直射約西經 61°）。
+- 限制：只有地球、火星、水星的貼圖經度對得上 W。氣體巨行星的 W 依磁場或電波週期而定，雲帶會相對漂移；金星貼圖是雲層。這幾顆的貼圖朝向只是示意。
 
 ## 技術架構
 
@@ -188,7 +200,7 @@ src/
   ui/       Timeline.tsx  ScaleToggle.tsx
 scripts/    fetch-ephemeris.ts
 public/     textures/  ephemeris/
-tests/      positions.test.ts  ringUv.test.ts  poles.test.ts
+tests/      positions.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts
 ```
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
