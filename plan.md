@@ -114,7 +114,15 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 來源用 Solar System Scope 的 2K 貼圖（CC BY 4.0）。NASA 3D Resources 缺太陽、水星、天王星，解析度也不一致。檔名改為天體 id，出處與原檔名記在 `public/textures/CREDITS.md`。
 - 只有材質包在 `Suspense` 裡，fallback 是純色材質。mesh、ref、name 不變，貼圖載入期間聚焦與標籤照常運作；若整個 mesh 被暫停替換，`CameraRig` 可能抓住 fallback 的 mesh。太陽用 `meshBasicMaterial`，不受自己的光源照明。
 - 球體的極軸是 three.js 的 local Y，不轉的話在 `SolarSystemRoot` 底下會躺在黃道面上；mesh 的方向見下方「自轉軸傾角」。
-- 待辦：海王星貼圖是 Voyager 時期加強對比後的深藍。Irwin 等人 2024 年重新校正後，海王星與天王星同為淡綠藍。之後可做一張降飽和的版本，並在 `CREDITS.md` 註明修改。
+- 海王星貼圖偏藍（暫不處理）：現用貼圖是 Voyager 時期加強對比後的深藍（平均 `#364fa8`、HSV 飽和度 0.68），天王星是淡青藍（`#9bcbd2`、0.26）。Irwin 等人 2024 年（MNRAS，doi:10.1093/mnras/stad3761）重新校正後，兩顆同為淡綠藍，海王星只因霧霾層較薄而略藍。
+  - 不自行調色：降飽和或配色屬於色彩校正的科學問題，沒有把握的算法不做；改找現成的真色彩貼圖。
+  - 查過的來源（2026-12-13），都不能直接用：
+    - Björn Jónsson 的 Voyager 近似真色彩圖：CC BY-NC-ND 3.0，禁止改作，不能裁切或重投影成貼圖；公開的是渲染成圓盤的版本。
+    - Irwin 等人的真色彩圖（Oxford 新聞稿，Credit: Patrick Irwin, University of Oxford）：Voyager 2 與 Hubble WFC3 的圓盤影像，未標授權。
+    - Lakdawalla 2014 的全球拼接圖（Planetary Society）：顏色取自 Jónsson 2009 年的版本，未標授權。
+    - Hubble OPAL 2015 全球圖（MAST，doi:10.17909/T9G593）：CC BY 4.0、涵蓋 360° 經度，但只有各濾鏡的單色圖，彩色預覽未校正，轉成真色彩得照 Irwin 的方法自己算。
+    - Celestia 附加元件「Neptune (1989-2025)」：含 Voyager 真色彩圖，未標授權；另有半虛構的地圖。
+  - 重新評估的時機：出現授權可用的真色彩圓柱投影圖，或決定照 Irwin 的方法校正 OPAL 資料（改動要記在 `CREDITS.md`）。
 - 球體分段 64×32（`scene/constants.ts` 的 `SPHERE_SEGMENTS`，行星與太陽共用）。地球在 3R 時畫面半徑約 485 px，輪廓的弦高 R(1 − cos(θ/2)) 在 32×16 約 2.3 px、看得出稜角，64×32 約 0.6 px。每顆 2145 個頂點，不需要 LOD。
 
 **土星環**
