@@ -3,8 +3,9 @@ import { Suspense, useEffect, useMemo } from "react";
 import { RingGeometry, DoubleSide } from "three";
 
 import { SATURN_RING_KM } from "@/astro/bodies";
-import { AU_KM } from "@/astro/constants";
 import { applyRadialUvs } from "@/scene/ringUv";
+
+import { kmToWorld } from "./units";
 
 /** Around the ring; the inner and outer edges are circles, so this sets how round they look. */
 const RING_SEGMENTS = 128;
@@ -23,8 +24,8 @@ function RingMaterial() {
 
 /** Mounted inside Saturn's mesh, so it follows the planet and a click on it focuses Saturn. */
 export function SaturnRing({ radiusScale }: { radiusScale: number }) {
-  const inner = (SATURN_RING_KM.inner / AU_KM) * radiusScale;
-  const outer = (SATURN_RING_KM.outer / AU_KM) * radiusScale;
+  const inner = kmToWorld(SATURN_RING_KM.inner) * radiusScale;
+  const outer = kmToWorld(SATURN_RING_KM.outer) * radiusScale;
 
   const geometry = useMemo(() => {
     const ring = new RingGeometry(inner, outer, RING_SEGMENTS);

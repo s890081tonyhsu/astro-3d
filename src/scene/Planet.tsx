@@ -6,7 +6,6 @@ import type { ThreeEvent } from "@react-three/fiber";
 import type { Mesh, Quaternion } from "three";
 
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
-import { AU_KM } from "@/astro/constants";
 import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
 import { rotationAngle } from "@/astro/poles";
@@ -17,6 +16,7 @@ import { useStore } from "@/state/store";
 import type { Planet as PlanetId } from "@/astro/elements";
 
 import { SPHERE_SEGMENTS } from "./constants";
+import { kmToWorld } from "./units";
 
 const COLOR: Record<PlanetId, string> = {
   mercury: "#9e9e9e",
@@ -49,7 +49,7 @@ type Props = {
 
 export function Planet({ id, radiusScale }: Props) {
   const ref = useRef<Mesh>(null);
-  const radius = (PLANET_RADIUS_KM[id] / AU_KM) * radiusScale;
+  const radius = kmToWorld(PLANET_RADIUS_KM[id]) * radiusScale;
   const place = (planetId: PlanetId) => {
     if (!ref.current) return;
 

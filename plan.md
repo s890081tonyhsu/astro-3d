@@ -87,7 +87,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 **尺度與精度**
 
-- 單位：1 world unit = 1 AU。
+- 單位：1 world unit = 1 AU。km 換到 world 單位統一用 `scene/units.ts` 的 `kmToWorld`；示意比例的放大倍率由呼叫端另外乘上。
 - 精度：GPU 只有 float32，地球距離處解析度約十幾公里、海王星處約數百公里。原本規劃 floating origin（每幀把天體位置減去焦點位置），實測不需要：three.js 在 CPU 以 float64 算 modelView，真實比例聚焦行星也不抖。會抖的只有頂點是 au 級座標的軌道線，改成以行星為原點的相對座標後解決（見「風險與對策」）。
 - 深度：`<Canvas gl={{ logarithmicDepthBuffer: true }}>` 處理 near/far 跨度；若效能吃緊，改為依縮放層級動態調整 `camera.near` / `camera.far`。
 
@@ -198,13 +198,13 @@ src/
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
-            constants.ts  lens.ts  orientation.ts  ringUv.ts
+            constants.ts  lens.ts  orientation.ts  ringUv.ts  units.ts
   ui/       Labels/  Timeline/  ScaleToggle/
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
-            lens.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  fixtures/
+            lens.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts  fixtures/
 ```
 
 Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
