@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { DEG_TO_RAD } from "@/astro/constants";
 import { focusDistance, verticalFovFromDiagonal } from "@/scene/lens";
 
-const rad = (deg: number) => (deg * Math.PI) / 180;
+const rad = (deg: number) => deg * DEG_TO_RAD;
 
 describe("verticalFovFromDiagonal", () => {
   it("gives 2·atan(tan(d / 2) / √2) on a square view", () => {

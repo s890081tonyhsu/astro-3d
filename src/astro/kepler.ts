@@ -1,4 +1,4 @@
-import { DAYS_PER_JULIAN_CENTURY, J2000_JD } from "./constants";
+import { DAYS_PER_JULIAN_CENTURY, DEG_TO_RAD, J2000_JD, TWO_PI } from "./constants";
 import { elements, rates } from "./elements";
 
 import type { Element, Planet } from "./elements";
@@ -11,8 +11,6 @@ function normalizeDeg180(angle: number): number {
   return a;
 }
 
-const TWO_PI = 2 * Math.PI;
-
 function normalizeRad2Pi(angle: number): number {
   const result = angle - TWO_PI * Math.floor(angle / TWO_PI);
   // Float rounding: a tiny negative angle can come out as exactly 2π.
@@ -20,7 +18,6 @@ function normalizeRad2Pi(angle: number): number {
 }
 
 const MAX_ATTEMPT = 30;
-const DEG_TO_RAD = Math.PI / 180;
 /** Convergence threshold for E, in rad (1e-6 deg). */
 const KEPLER_TOLERANCE = DEG_TO_RAD * 0.000001;
 

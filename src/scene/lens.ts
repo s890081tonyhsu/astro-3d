@@ -1,8 +1,7 @@
 // Camera lens math. Angles are in degrees, as three's PerspectiveCamera.fov uses; aspect is
 // width / height.
 
-const DEG_TO_RAD = Math.PI / 180;
-const RAD_TO_DEG = 180 / Math.PI;
+import { DEG_TO_RAD, RAD_TO_DEG } from "@/astro/constants";
 
 /**
  * The vertical fov that spans `diagonalDeg` corner to corner. A fixed diagonal fixes the worst

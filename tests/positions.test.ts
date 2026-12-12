@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { AU_KM, RAD_TO_DEG, TWO_PI } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
 import { assertJulianDate } from "@/astro/time";
 
@@ -9,9 +10,7 @@ import fixture from "./fixtures/horizons-planets.json";
 
 type Tolerance = { lonArcsec: number; latArcsec: number; distKm: number };
 
-const TWO_PI = Math.PI * 2;
-const RAD_TO_ARCSEC = (180 / Math.PI) * 3600;
-const AU_TO_KM = 149597870.7;
+const RAD_TO_ARCSEC = RAD_TO_DEG * 3600;
 
 function normalizeRad(angle: number) {
   return ((((angle + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI) - Math.PI;
@@ -45,7 +44,7 @@ for (const { jdTdb, positions } of fixture.epochs) {
           Math.abs(
             normalizeRad(Math.atan2(az, Math.hypot(ax, ay)) - Math.atan2(ez, Math.hypot(ex, ey))),
           ) * RAD_TO_ARCSEC;
-        const delta_dist = Math.abs(Math.hypot(ax, ay, az) - Math.hypot(ex, ey, ez)) * AU_TO_KM;
+        const delta_dist = Math.abs(Math.hypot(ax, ay, az) - Math.hypot(ex, ey, ez)) * AU_KM;
 
         expect(delta_lon).toBeLessThanOrEqual(tol.lonArcsec);
         expect(delta_lat).toBeLessThanOrEqual(tol.latArcsec);

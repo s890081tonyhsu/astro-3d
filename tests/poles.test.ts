@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { J2000_JD } from "@/astro/constants";
+import { DEG_TO_RAD, J2000_JD, RAD_TO_DEG } from "@/astro/constants";
 import { elements, planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
 import {
@@ -14,9 +14,6 @@ import { assertJulianDate, dateToJd } from "@/astro/time";
 
 import type { Planet } from "@/astro/elements";
 import type { Direction } from "@/astro/poles";
-
-const DEG_TO_RAD = Math.PI / 180;
-const RAD_TO_DEG = 180 / Math.PI;
 
 // NASA Planetary Fact Sheet, obliquity to orbit. IAU puts Venus's and Uranus's north pole on the
 // other side, so they appear as 180° minus the listed value.

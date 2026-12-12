@@ -1,9 +1,7 @@
-import { J2000_JD } from "./constants";
+import { DEG_TO_RAD, J2000_JD } from "./constants";
 
 import type { Planet } from "./elements";
 import type { JulianDate } from "./time";
-
-const DEG_TO_RAD = Math.PI / 180;
 
 export type Body = Planet | "sun";
 

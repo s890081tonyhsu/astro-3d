@@ -1,10 +1,10 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
+import { DEG_TO_RAD } from "@/astro/constants";
 import { bodyAxes } from "@/astro/poles";
 
 import type { Body } from "@/astro/poles";
 
-const DEG_TO_RAD = Math.PI / 180;
 const LOCAL_Y_AXIS = new Vector3(0, 1, 0);
 const spinScratch = new Quaternion();
 

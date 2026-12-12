@@ -1,12 +1,10 @@
 import { Quaternion, Vector3 } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { J2000_JD } from "@/astro/constants";
+import { DEG_TO_RAD, J2000_JD } from "@/astro/constants";
 import { bodyAxes, rotationAngle } from "@/astro/poles";
 import { assertJulianDate } from "@/astro/time";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
-
-const DEG_TO_RAD = Math.PI / 180;
 
 describe("applySpin", () => {
   let tilt: Quaternion;
