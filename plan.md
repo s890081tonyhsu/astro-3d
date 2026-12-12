@@ -170,7 +170,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
-    <StatsGl /> {/* 效能面板 */}
+    <StatsGl /> {/* 效能面板，只在開發版 */}
   </Canvas>
   <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
@@ -179,15 +179,15 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 
 **依賴套件**（版本以實作當下的穩定版為準，R3F 主版本須與 React 主版本相符）
 
-| 套件                           | 用途                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `react`、`react-dom`           | UI 框架                                                                     |
-| `three`                        | WebGL 渲染核心                                                              |
-| `@react-three/fiber`           | 以 React 元件描述 three.js 場景                                             |
-| `@react-three/drei`            | `CameraControls`、`Line`、`useTexture`；`StatsGl` 做效能量測（驗收 60 fps） |
-| `zustand`                      | 全域狀態；`useFrame` 內以 `getState()` 讀取                                 |
-| `leva`                         | 開發期面板，調整示意比例倍率                                                |
-| `vite`、`typescript`、`vitest` | 建置、型別、單元測試                                                        |
+| 套件                           | 用途                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `react`、`react-dom`           | UI 框架                                                                                                            |
+| `three`                        | WebGL 渲染核心                                                                                                     |
+| `@react-three/fiber`           | 以 React 元件描述 three.js 場景                                                                                    |
+| `@react-three/drei`            | `CameraControls`、`Line`、`useTexture`；`StatsGl` 做效能量測（驗收 60 fps，只在開發版渲染）                        |
+| `zustand`                      | 全域狀態；`useFrame` 內以 `getState()` 讀取                                                                        |
+| `leva`                         | 開發期面板，調整示意比例倍率；正式版以 `<Leva hidden>` 隱藏，`useControls` 仍回傳預設值，套件因此放在 dependencies |
+| `vite`、`typescript`、`vitest` | 建置、型別、單元測試                                                                                               |
 
 **目錄結構**
 

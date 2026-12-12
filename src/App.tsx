@@ -1,6 +1,6 @@
 import { StatsGl } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useControls } from "leva";
+import { Leva, useControls } from "leva";
 import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
@@ -49,6 +49,7 @@ export default function App() {
 
   return (
     <>
+      <Leva hidden={import.meta.env.PROD} />
       <Canvas
         // gl options apply only at context creation, so a new key remounts the Canvas
         key={logDepth ? "log" : "linear"}
@@ -74,7 +75,7 @@ export default function App() {
         <LabelTracker />
         <TimeTicker />
         {/* drei strips stats-gl's inline style, so the panel is positioned via CSS */}
-        <StatsGl className="stats-panel" />
+        {import.meta.env.DEV && <StatsGl className="stats-panel" />}
       </Canvas>
       <Labels className="ui-labels" />
       <Timeline className="ui-timeline" />
