@@ -106,6 +106,8 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 聚焦距離由 fov 推得，讓行星佔畫面短邊的一半（`FOCUS_FILL = 0.5`）。
 - 全景框住木星遠日點 a(1 + e) ≈ 5.45 au，讓它佔畫面短邊（`OVERVIEW_FILL = 1`），從黃道面上方約 34° 看向太陽。鏡頭距離同樣由 `focusDistance` 推得。開頁時直接定位不做過場，回到全景時以 `setLookAt` 平滑過去。框到海王星（30 au）時內行星會擠在中央約 5% 的區域，所以只框到木星，外行星靠縮放查看。
 - 距離只在進入全景時計算，改變視窗大小不會重新取景，以免蓋掉使用者自己的縮放。
+- 防止滾輪穿過地表：聚焦時 `minDistance = 1.2R`（`MIN_DISTANCE_RADII`）。1.2R 小於驗收的 3R，near 平面（1e-6 au，約真實地球的 0.023R）也切不到地表。camera-controls 只對使用者的 dolly 與 `dollyTo` 套用 `minDistance`，`setLookAt` 不受限，所以聚焦飛行（包括從真實比例切回示意比例、鏡頭起點在行星內部）不受影響。
+- 靠近地表時減速：一格滾輪讓距離 d 乘上 0.95^(−delta · dollySpeed)。每幀設 `dollySpeed = (d − R) / d`，改成讓高度 d − R 按比例縮小，越接近地表移動越少。R 每幀由 `worldRadius(target)` 衍生，不另外快取：`geometry.boundingSphere` 只在為 null 時才計算，切換比例會換一個新的 geometry，值不會過期。回到全景時還原 `minDistance = Number.EPSILON`、`dollySpeed = 1`：全景的目標可以平移離開太陽，距離下限沒有意義。
 
 **行星貼圖**
 
@@ -113,7 +115,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 只有材質包在 `Suspense` 裡，fallback 是純色材質。mesh、ref、name 不變，貼圖載入期間聚焦與標籤照常運作；若整個 mesh 被暫停替換，`CameraRig` 可能抓住 fallback 的 mesh。太陽用 `meshBasicMaterial`，不受自己的光源照明。
 - 球體的極軸是 three.js 的 local Y，不轉的話在 `SolarSystemRoot` 底下會躺在黃道面上；mesh 的方向見下方「自轉軸傾角」。
 - 待辦：海王星貼圖是 Voyager 時期加強對比後的深藍。Irwin 等人 2024 年重新校正後，海王星與天王星同為淡綠藍。之後可做一張降飽和的版本，並在 `CREDITS.md` 註明修改。
-- 待決：球體分段 32×16 近看輪廓有稜角，驗收第 4 項時再決定是否改 64×32。
+- 球體分段 64×32（`scene/constants.ts` 的 `SPHERE_SEGMENTS`，行星與太陽共用）。地球在 3R 時畫面半徑約 485 px，輪廓的弦高 R(1 − cos(θ/2)) 在 32×16 約 2.3 px、看得出稜角，64×32 約 0.6 px。每顆 2145 個頂點，不需要 LOD。
 
 **土星環**
 
@@ -196,7 +198,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   astro/    elements.ts  kepler.ts  time.ts  poles.ts  frames.ts  hermite.ts
   state/    store.ts
-  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx  SaturnRing.tsx  ringUv.ts  orientation.ts
+  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx  SaturnRing.tsx  ringUv.ts  orientation.ts  constants.ts
   ui/       Timeline.tsx  ScaleToggle.tsx
 scripts/    fetch-ephemeris.ts
 public/     textures/  ephemeris/
@@ -236,7 +238,7 @@ MVP 完成的條件是位置誤差在 JPL 公告範圍內、桌機 60 fps、聚�
 - [x] 測試日期 2000-01-01、2026-12-05、2050-01-01：八大行星的日心黃經 λ、黃緯 φ、距離 ρ 誤差，皆不超過 JPL 誤差表的 3000 BC – 3000 AD 欄（例：火星 λ ≤ 100″、ρ ≤ 30,000 km；木星 λ ≤ 600″、ρ ≤ 1,000,000 km）。1800–2050 欄是典型值而非上限，正確實作在上述日期仍有 7/24 項超出
 - [ ] 預設開啟時的行星排列與 NASA's Eyes on the Solar System 同日畫面目視一致
 - [ ] 桌機 Chrome 全景與聚焦狀態均維持 60 fps（以 drei `<StatsGl />` 或 DevTools 量測）
-- [ ] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting
+- [x] 聚焦地球後拉近到地球半徑的 3 倍距離，紋理與邊緣無抖動、無 z-fighting。實測（真實比例，鏡頭距離恰為 3R）：暫停時連續畫面完全相同；30 天/秒播放 20 幀，距離維持 3R ± 1e-13 R，地球中心偏離畫面中央 < 3e-12；無 z-fighting。分段改為 64×32 後輪廓圓滑。滾輪在兩種比例下都停在 1.2R
 - [x] 時間軸以 1 天/秒 播放時，React DevTools Profiler 顯示元件不每幀重繪
 - [x] 示意 / 真實比例切換後聚焦對象不變，且介面標示目前模式
 

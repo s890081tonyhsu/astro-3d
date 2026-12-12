@@ -12,6 +12,13 @@ const { ACTION } = CameraControlsImpl;
 /** Share of the view's shorter side the focused planet spans once the fly-in ends. */
 const FOCUS_FILL = 0.5;
 
+/**
+ * Closest the wheel may bring the camera to the focused planet, in planet radii: under acceptance
+ * item 4's 3R, and far enough out that the near plane (~0.023 R for Earth at true size) never cuts
+ * the surface. Only user dolly is clamped; setLookAt, and so the fly-in, is not.
+ */
+const MIN_DISTANCE_RADII = 1.2;
+
 /** Radius the overview frames around the Sun, in au: Jupiter's whole orbit. */
 const OVERVIEW_RADIUS = elements.jupiter.a * (1 + elements.jupiter.e);
 
@@ -41,8 +48,9 @@ type Flight = {
 
 /** Radius of the planet's sphere in world units (au). */
 function worldRadius(mesh: Mesh): number {
-  mesh.geometry.computeBoundingSphere();
-  const radius = mesh.geometry.boundingSphere?.radius ?? 0;
+  const { geometry } = mesh;
+  if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+  const radius = geometry.boundingSphere?.radius ?? 0;
   return radius * mesh.getWorldScale(new Vector3()).x;
 }
 
@@ -128,6 +136,9 @@ export function CameraRig() {
       flight.current = null;
       c.enabled = true;
       setTruck(c, true);
+
+      c.minDistance = Number.EPSILON;
+      c.dollySpeed = 1;
       if (!(camera instanceof PerspectiveCamera)) return;
 
       const position = overviewPosition(camera);
@@ -143,9 +154,13 @@ export function CameraRig() {
     // is not in matrixWorld yet.
     object.updateWorldMatrix(true, false);
     target.current = object;
+
+    const targetRadius = worldRadius(object);
+    c.minDistance = targetRadius * MIN_DISTANCE_RADII;
+
     if (!(camera instanceof PerspectiveCamera)) return;
 
-    const endDistance = focusDistance(worldRadius(object), camera.fov, camera.aspect, FOCUS_FILL);
+    const endDistance = focusDistance(targetRadius, camera.fov, camera.aspect, FOCUS_FILL);
     flight.current = startFlight(c, object.getWorldPosition(new Vector3()), endDistance);
     c.enabled = false;
     setTruck(c, false);
@@ -160,9 +175,12 @@ export function CameraRig() {
     const t = target.current;
     if (!t) return;
 
+    const targetRadius = worldRadius(t);
+    c.minDistance = targetRadius * MIN_DISTANCE_RADII;
+
     if (!(camera instanceof PerspectiveCamera)) return;
 
-    const endDistance = focusDistance(worldRadius(t), camera.fov, camera.aspect, FOCUS_FILL);
+    const endDistance = focusDistance(targetRadius, camera.fov, camera.aspect, FOCUS_FILL);
     flight.current = startFlight(c, t.getWorldPosition(new Vector3()), endDistance);
     c.enabled = false;
     setTruck(c, false);
@@ -201,6 +219,11 @@ export function CameraRig() {
       }
     } else {
       void c.moveTo(planet.x, planet.y, planet.z, false);
+      // A wheel step scales the distance d by 0.95^(−delta · dollySpeed). With
+      // dollySpeed = (d − R) / d it scales the altitude d − R instead, so the camera
+      // slows toward the surface.
+      const targetRadius = worldRadius(target.current);
+      c.dollySpeed = (c.distance - targetRadius) / c.distance;
     }
 
     // drei calls controls.update at priority −1, before the planets move this frame. Apply the
