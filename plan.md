@@ -63,7 +63,7 @@ MVP 用 JPL 公布的克卜勒近似根數在前端即時算位置，不需網�
 
 ## 座標、時間與尺度設計
 
-所有天文計算在 JS 端以 float64 的 J2000 黃道座標（單位 AU）進行，只在最後一步轉成 three.js 座標並減去鏡頭焦點位置，才交給 GPU。
+所有天文計算在 JS 端以 float64 的 J2000 黃道座標（單位 AU）進行，只在最後一步轉成 three.js 座標，才交給 GPU。
 
 **座標轉換**
 
@@ -88,7 +88,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 **尺度與精度**
 
 - 單位：1 world unit = 1 AU。
-- 精度：GPU 只有 float32，地球距離處解析度約十幾公里、海王星處約數百公里。採 floating origin：每幀在 `useFrame` 內把天體 float64 位置減去焦點位置後才寫入 `mesh.position`，鏡頭附近的座標永遠接近 0。
+- 精度：GPU 只有 float32，地球距離處解析度約十幾公里、海王星處約數百公里。原本規劃 floating origin（每幀把天體位置減去焦點位置），實測不需要：three.js 在 CPU 以 float64 算 modelView，真實比例聚焦行星也不抖。會抖的只有頂點是 au 級座標的軌道線，改成以行星為原點的相對座標後解決（見「風險與對策」）。
 - 深度：`<Canvas gl={{ logarithmicDepthBuffer: true }}>` 處理 near/far 跨度；若效能吃緊，改為依縮放層級動態調整 `camera.near` / `camera.far`。
 
 | 縮放模式         | 行星半徑                                    | 軌道距離 | 用途                   |
@@ -159,21 +159,18 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 
 ```tsx
 <App>
-  <Canvas gl={{ logarithmicDepthBuffer: true }}>
+  <Canvas gl={{ logarithmicDepthBuffer: true }} camera={{ near: 1e-6, far: 1e3 }}>
+    <DiagonalFov /> {/* 固定對角線視角，換算垂直 fov */}
     <SolarSystemRoot>
-      {" "}
-      {/* group rotation [-π/2, 0, 0] */}
-      <OriginShift>
-        {" "}
-        {/* position = −焦點，每幀更新 */}
-        <Sun />
-        <Planet id="earth" /> {/* ×8，useFrame 寫 position；材質包 Suspense；土星掛環 */}
-        <OrbitLine id="earth" /> {/* ×8，drei <Line> */}
-      </OriginShift>
+      {/* group rotation [-π/2, 0, 0]：黃道座標轉 Y-up */}
+      <Sun /> {/* 依 IAU 極軸傾斜與自轉 */}
+      <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星掛環 */}
+      <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
     </SolarSystemRoot>
-    <CameraRig /> {/* drei <CameraControls>，聚焦飛行 */}
+    <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
+    <StatsGl /> {/* 效能面板 */}
   </Canvas>
   <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
@@ -196,14 +193,21 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 
 ```
 src/
-  astro/    elements.ts  kepler.ts  time.ts  poles.ts  frames.ts  hermite.ts
+  App.tsx  main.tsx
+  astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts
   state/    store.ts
-  scene/    SolarSystemRoot.tsx  Planet.tsx  OrbitLine.tsx  CameraRig.tsx  TimeTicker.tsx  SaturnRing.tsx  ringUv.ts  orientation.ts  constants.ts
-  ui/       Timeline.tsx  ScaleToggle.tsx
-scripts/    fetch-ephemeris.ts
-public/     textures/  ephemeris/
-tests/      positions.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts
+  scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnRing.tsx  OrbitLine.tsx
+            CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
+            constants.ts  lens.ts  orientation.ts  ringUv.ts
+  ui/       Labels/  Timeline/  ScaleToggle/
+  styles/   global.css
+scripts/    fetch-horizons-fixtures.ts
+public/     textures/  ephemeris/  models/
+tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
+            lens.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  fixtures/
 ```
+
+Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
 
