@@ -10,6 +10,8 @@ import { rotationAngle } from "@/astro/poles";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
 import { useStore } from "@/state/store";
 
+import { SPHERE_SEGMENTS } from "./constants";
+
 const SUN_COLOR = "#ffcc33";
 const SUN_TILT = bodyQuaternion("sun");
 
@@ -36,7 +38,7 @@ export function Sun({ radiusScale }: { radiusScale: number }) {
   return (
     <>
       <mesh ref={ref}>
-        <sphereGeometry args={[radius, 32, 16]} />
+        <sphereGeometry args={[radius, ...SPHERE_SEGMENTS]} />
         <Suspense fallback={<meshBasicMaterial color={SUN_COLOR} />}>
           <SunMaterial />
         </Suspense>

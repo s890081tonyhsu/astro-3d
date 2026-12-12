@@ -16,6 +16,8 @@ import { useStore } from "@/state/store";
 
 import type { Planet as PlanetId } from "@/astro/elements";
 
+import { SPHERE_SEGMENTS } from "./constants";
+
 const COLOR: Record<PlanetId, string> = {
   mercury: "#9e9e9e",
   venus: "#e8cda2",
@@ -69,7 +71,7 @@ export function Planet({ id, radiusScale }: Props) {
 
   return (
     <mesh ref={ref} name={id} onClick={handleClick}>
-      <sphereGeometry args={[radius, 32, 16]} />
+      <sphereGeometry args={[radius, ...SPHERE_SEGMENTS]} />
       {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
           working while the texture loads. */}
       <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
