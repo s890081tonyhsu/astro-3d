@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
+import { AMBIENT_INTENSITY } from "@/scene/constants";
 import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
@@ -60,7 +61,7 @@ export default function App() {
       >
         <DiagonalFov degrees={fov} />
         <color attach="background" args={["#000"]} />
-        <ambientLight intensity={0.05} />
+        <ambientLight intensity={AMBIENT_INTENSITY} />
         <SolarSystemRoot>
           <Sun radiusScale={sunRadiusScale} />
           {planets.map((id) => (

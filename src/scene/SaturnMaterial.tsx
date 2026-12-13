@@ -8,8 +8,8 @@ import { SATURN_RING_KM } from "@/astro/bodies";
 import { inject } from "@/scene/shaders/inject";
 import ringShadowFragment from "@/scene/shaders/ring_shadow_fragment.glsl?raw";
 import ringShadowParsFragment from "@/scene/shaders/ring_shadow_pars_fragment.glsl?raw";
-import ringShadowParsVertex from "@/scene/shaders/ring_shadow_pars_vertex.glsl?raw";
-import ringShadowVertex from "@/scene/shaders/ring_shadow_vertex.glsl?raw";
+import sunLocalParsVertex from "@/scene/shaders/sun_local_pars_vertex.glsl?raw";
+import sunLocalVertex from "@/scene/shaders/sun_local_vertex.glsl?raw";
 import { kmToWorld } from "@/scene/units";
 
 /**
@@ -39,8 +39,8 @@ export function SaturnMaterial({ radiusScale }: { radiusScale: number }) {
     () => (shader: WebGLProgramParametersWithUniforms) => {
       Object.assign(shader.uniforms, uniforms);
       let vertex = shader.vertexShader;
-      vertex = inject(vertex, "#include <common>", ringShadowParsVertex);
-      vertex = inject(vertex, "#include <begin_vertex>", ringShadowVertex);
+      vertex = inject(vertex, "#include <common>", sunLocalParsVertex);
+      vertex = inject(vertex, "#include <begin_vertex>", sunLocalVertex);
       shader.vertexShader = vertex;
 
       let fragment = shader.fragmentShader;

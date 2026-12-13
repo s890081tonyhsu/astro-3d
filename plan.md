@@ -130,12 +130,17 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 貼圖是 Solar System Scope 的 `2k_saturn_ring_alpha.png`（2048×125，RGBA），由左到右對應內緣到外緣，縫隙靠 alpha 透明。涵蓋半徑 74,500–140,220 km（C 環內緣到 F 環），由貼圖反推：卡西尼環縫 117,580–122,170 km 落在寬度的 0.67–0.71。數值放在 `SATURN_RING_KM`。
 - `RingGeometry` 內建的 UV 把圓盤投影到正方形，條狀貼圖會被拉歪。`applyRadialUvs` 改寫成 u = (r − inner) / (outer − inner)、v = 0.5，並 clamp 到 [0, 1]：position 存成 float32，內緣頂點的半徑會比 inner 小約 1e-8。
 - 環掛在土星 mesh 底下，跟著土星的極軸一起傾斜，點到環也會聚焦土星；半徑同樣乘上 `radiusScale`。`RING_FLAT` 把環從 XY 平面轉到 local XZ（赤道面）。geometry 是用 prop 傳進去的，R3F 不會自動 dispose，由 effect cleanup 處理。
-- 材質用 `meshBasicMaterial`（`DoubleSide`、`transparent`）。`meshStandardMaterial` 依法線打光，背面全暗；土星在春秋分前後（最近一次是 2025 年）陽光幾乎平貼環面掠過，正面也暗。改用不受光照的材質，代價是看不到土星投在環上的影子，之後用 shader 補。
+- 材質用 `meshBasicMaterial`（`DoubleSide`、`transparent`）。`meshStandardMaterial` 依法線打光，背面全暗；土星在春秋分前後（最近一次是 2025 年）陽光幾乎平貼環面掠過，正面也暗。改用不受光照的材質，土星投在環上的影子另用 shader 補（見下）。
 - 環投在土星上的影子：`SaturnMaterial` 用 `onBeforeCompile` 改 `meshStandardMaterial`。在土星的 local frame 裡算（中心在原點、環面 y = 0），vertex shader 把太陽（世界原點）轉進 local frame，不用每幀跑 JS。fragment 從表面點往太陽走，t = −p.y / d.y 落在 (0, 1] 就在環面相交，交點半徑落在環內時，取環貼圖在 u = (r − inner) / (outer − inner) 的 alpha，`directDiffuse` 與 `directSpecular` 乘上 1 − alpha；環境光不動，影子跟夜面一致。同一套幾何的 TS 版是 `ringPlaneCrossing`，由測試固定。
   - `onBeforeCompile` 只在建 program 時執行，換比例時用 `key={radiusScale}` 重建材質，新的環半徑才會進 uniform。
   - GLSL 放在 `scene/shaders/*.glsl`，用 Vite 的 `?raw` 載入，不加套件；檔名照 three 的 chunk 慣例，`_pars_` 是宣告，另一個是 main 裡的程式。目的是編輯時有語法高亮，片段本身引用 three 的 `reflectedLight`、`transformed`，單獨丟給 GLSL 驗證器仍會報錯。
   - `inject` 取代字串 `.replace`：找不到錨點（three 升版改了 chunk 名稱）就丟錯，不會靜靜少掉影子。
   - 驗證：2026-12-13（環面太陽仰角 B′ = −8.76°）影子是北半球赤道附近的一條帶，中間有卡西尼環縫的亮線；2017-05-24（+26.7°）落在南半球、寬很多，極區附近又亮起來（R·cot 26.7° ≈ 1.99R，正好是卡西尼環縫）。兩種比例一樣。
+- 土星投在環上的影子：`RingMaterial` 同樣用 `onBeforeCompile`，和 `SaturnMaterial` 共用把太陽轉進 local frame 的 vertex chunk（`sun_local_*`）：環的 local frame 原點也是土星中心，球體對旋轉不變。fragment 求環上的點往太陽的射線離土星中心最近的距離 d（t = −p·d / d·d），`outgoingLight` 乘上 `mix(夜面亮度, 1, smoothstep(R − w, R + w, d))`。同一套幾何的 TS 版是 `sunRayClosestApproach`。
+  - t 夾到 0 而不用 if：`fwidth` 在相鄰像素可能不走的分支裡沒有定義。夾到 0 後，太陽那一側的點 d = |p|，大於環內緣，自然是亮的。
+  - 邊緣寬度 w = max(t × 太陽真實半徑, fwidth(d))。前者是半影的半寬（小角度近似），約 0.07% R（約 40 km），實際上是硬邊；`fwidth` 保留至少一個像素的反鋸齒。
+  - 影子亮度 `AMBIENT_INTENSITY / π`：three r187 的夜面是環境光 irradiance × albedo / π，環不受光照，乘上這個比例就和夜面同一個光照程度。環的 albedo 比土星低，ACES tone mapping 的趾部又把極暗的值壓到 0，畫面上環的影子（8-bit 約 0–1）比土星夜面（約 4–6）黑；照 three 的 ACES 公式換算，兩者在 tone mapping 前是同一個比例。
+  - 驗證：2026-12-13 從土星背光側看，環上是一條兩邊平行的暗帶，邊緣只有一個過渡像素；兩種比例一樣。
 - 環的 `Suspense` fallback 是 `null`：聚焦只看土星本體，環等貼圖載完再出現即可。
 - 待辦：出現第二顆有環的行星時，再泛化成 `RINGS` 設定表與 `<PlanetRing id>`。
 
@@ -211,15 +216,15 @@ src/
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
-            constants.ts  lens.ts  orientation.ts  ringShadow.ts  ringUv.ts  units.ts
-            shaders/  inject.ts  ring_shadow_{pars_,}{vertex,fragment}.glsl
+            constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  units.ts
+            shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
-            inject.test.ts  fixtures/
+            inject.test.ts  planetShadow.test.ts  fixtures/
 ```
 
 Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
