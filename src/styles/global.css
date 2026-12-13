@@ -29,53 +29,113 @@ body {
   opacity: 0.9;
 }
 
-.ui-timeline {
+/* Floating panels: translucent cards inset from the screen edge */
+.ui-timeline,
+.ui-scale {
   position: fixed;
-  bottom: 0;
-  right: 0;
+  bottom: 8px;
   z-index: 10000;
   display: flex;
-  align-items: center;
   gap: 4px;
-  padding: 4px;
-  background: rgb(0 0 0 / 60%);
-  opacity: 0.9;
+  padding: 6px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  background: rgb(15 18 28 / 70%);
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+}
+
+.ui-timeline {
+  right: 8px;
+  align-items: center;
+}
+
+.ui-scale {
+  left: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ui-scale p {
+  margin: 0 2px;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.ui-scale [role="group"] {
+  display: flex;
+  gap: 4px;
+}
+
+.ui-timeline button,
+.ui-scale button,
+.ui-timeline input {
+  height: 28px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 6%);
+  color: #e5e7eb;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.ui-timeline button,
+.ui-scale button {
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.ui-timeline input {
+  padding: 0 8px;
+}
+
+.ui-timeline button:hover,
+.ui-scale button:hover {
+  border-color: rgb(255 255 255 / 25%);
+  background: rgb(255 255 255 / 14%);
 }
 
 .ui-timeline button[aria-pressed="true"],
 .ui-scale button[aria-pressed="true"] {
-  outline: 2px solid #4f86f7;
+  border-color: #4f86f7;
+  background: rgb(79 134 247 / 35%);
+  color: #fff;
 }
 
-.ui-scale {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 4px;
-  background: rgb(0 0 0 / 60%);
-  opacity: 0.9;
-  font-size: 12px;
+.ui-timeline :focus-visible,
+.ui-scale :focus-visible {
+  outline: 2px solid #93b4fb;
+  outline-offset: 2px;
 }
 
-.ui-scale p {
-  margin: 0;
+/* Play/pause: a square icon button, set apart from the rate presets */
+.ui-timeline .play {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  margin-right: 6px;
+}
+
+.ui-timeline .play svg {
+  width: 18px;
+  height: 18px;
 }
 
 .ui-credits {
   position: fixed;
-  bottom: 0;
+  bottom: 8px;
   left: 50%;
   z-index: 10000;
   margin: 0;
-  padding: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
   transform: translateX(-50%);
-  background: rgb(0 0 0 / 60%);
-  opacity: 0.7;
+  background: rgb(15 18 28 / 60%);
+  color: #9ca3af;
   font-size: 11px;
   white-space: nowrap;
 }

@@ -33,7 +33,7 @@ export function Timeline({ className }: Props) {
           if (jd !== null) setJd(jd);
         }}
       />
-      <button onClick={togglePlaying} aria-label="play toggle">
+      <button className="play" onClick={togglePlaying} aria-label="play toggle">
         {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       {RATES.map((preset) => (
