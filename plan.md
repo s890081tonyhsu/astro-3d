@@ -131,6 +131,9 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - `RingGeometry` 內建的 UV 把圓盤投影到正方形，條狀貼圖會被拉歪。`applyRadialUvs` 改寫成 u = (r − inner) / (outer − inner)、v = 0.5，並 clamp 到 [0, 1]：position 存成 float32，內緣頂點的半徑會比 inner 小約 1e-8。
 - 環掛在土星 mesh 底下，跟著土星的極軸一起傾斜，點到環也會聚焦土星；半徑同樣乘上 `radiusScale`。`RING_FLAT` 把環從 XY 平面轉到 local XZ（赤道面）。geometry 是用 prop 傳進去的，R3F 不會自動 dispose，由 effect cleanup 處理。
 - 材質用 `meshBasicMaterial`（`DoubleSide`、`transparent`）。`meshStandardMaterial` 依法線打光，背面全暗；土星在春秋分前後（最近一次是 2025 年）陽光幾乎平貼環面掠過，正面也暗。改用不受光照的材質，代價是看不到土星投在環上的影子，之後用 shader 補。
+- 環投在土星上的影子：`SaturnMaterial` 用 `onBeforeCompile` 改 `meshStandardMaterial`。在土星的 local frame 裡算（中心在原點、環面 y = 0），vertex shader 把太陽（世界原點）轉進 local frame，不用每幀跑 JS。fragment 從表面點往太陽走，t = −p.y / d.y 落在 (0, 1] 就在環面相交，交點半徑落在環內時，取環貼圖在 u = (r − inner) / (outer − inner) 的 alpha，`directDiffuse` 與 `directSpecular` 乘上 1 − alpha；環境光不動，影子跟夜面一致。同一套幾何的 TS 版是 `ringPlaneCrossing`，由測試固定。
+  - `onBeforeCompile` 只在建 program 時執行，換比例時用 `key={radiusScale}` 重建材質，新的環半徑才會進 uniform。
+  - 驗證：2026-12-13（環面太陽仰角 B′ = −8.76°）影子是北半球赤道附近的一條帶，中間有卡西尼環縫的亮線；2017-05-24（+26.7°）落在南半球、寬很多，極區附近又亮起來（R·cot 26.7° ≈ 1.99R，正好是卡西尼環縫）。兩種比例一樣。
 - 環的 `Suspense` fallback 是 `null`：聚焦只看土星本體，環等貼圖載完再出現即可。
 - 待辦：出現第二顆有環的行星時，再泛化成 `RINGS` 設定表與 `<PlanetRing id>`。
 
@@ -172,7 +175,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
     <SolarSystemRoot>
       {/* group rotation [-π/2, 0, 0]：黃道座標轉 Y-up */}
       <Sun /> {/* 依 IAU 極軸傾斜與自轉 */}
-      <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星掛環 */}
+      <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星換材質、掛環 */}
       <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
@@ -204,15 +207,15 @@ src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts
   state/    store.ts
-  scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnRing.tsx  OrbitLine.tsx
+  scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
-            constants.ts  lens.ts  orientation.ts  ringUv.ts  units.ts
+            constants.ts  lens.ts  orientation.ts  ringShadow.ts  ringUv.ts  units.ts
   ui/       Labels/  Timeline/  ScaleToggle/
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
-            lens.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts  fixtures/
+            lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts  fixtures/
 ```
 
 Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。

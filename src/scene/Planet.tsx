@@ -10,6 +10,7 @@ import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
 import { rotationAngle } from "@/astro/poles";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
+import { SaturnMaterial } from "@/scene/SaturnMaterial";
 import { SaturnRing } from "@/scene/SaturnRing";
 import { useStore } from "@/state/store";
 
@@ -75,7 +76,11 @@ export function Planet({ id, radiusScale }: Props) {
       {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
           working while the texture loads. */}
       <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
-        <PlanetMaterial id={id} />
+        {id === "saturn" ? (
+          <SaturnMaterial radiusScale={radiusScale} />
+        ) : (
+          <PlanetMaterial id={id} />
+        )}
       </Suspense>
       {id === "saturn" && <SaturnRing radiusScale={radiusScale} />}
     </mesh>
