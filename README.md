@@ -20,19 +20,24 @@ pnpm fixtures:horizons  # 重新向 Horizons 抓測試基準資料
 src/
   main.tsx          進入點
   App.tsx           根元件：<Canvas> + DOM 介面
-  astro/            純天文計算：elements、kepler、time、frames、hermite
+  astro/            純天文計算：elements、kepler、time、bodies、poles
   state/            Zustand store（時間 JD、倍速、聚焦對象、比例模式）
-  scene/            R3F 場景：SolarSystemRoot、OriginShift、Sun、Planet、OrbitLine、Label、CameraRig、TimeTicker
-  ui/               DOM 介面：Timeline、Hud、ScaleToggle
+  scene/            R3F 場景：SolarSystemRoot、Sun、Planet、SaturnMaterial、SaturnRing、OrbitLine、CameraRig、LabelTracker、TimeTicker
+    shaders/        注入 three 材質的 GLSL 片段與 inject
+  ui/               DOM 介面：Labels、Timeline、ScaleToggle、Credits
   styles/           全域樣式
-scripts/            建置期腳本（fetch-ephemeris.ts：向 Horizons 預抓星曆）
-tests/              精度驗證測試（positions.test.ts）
+scripts/            建置期腳本（fetch-horizons-fixtures.ts：抓測試基準資料）
+tests/              單元測試與精度驗證（positions.test.ts 等）
   fixtures/         Horizons 基準向量
 public/
-  textures/         行星貼圖（NASA 3D Resources）
-  models/           探測器 GLB 模型
-  ephemeris/        scripts/ 產生的星曆 JSON
+  textures/         行星貼圖（Solar System Scope，CC BY 4.0，見 CREDITS.md）
 ```
+
+完整清單與設計見 [plan.md](plan.md)。
+
+## 部署
+
+推上 `main` 後由 GitHub Actions（`.github/workflows/deploy.yml`）檢查、建置並發布到 GitHub Pages。repo 的 Settings → Pages → Source 要選「GitHub Actions」。
 
 ## 分層規則
 

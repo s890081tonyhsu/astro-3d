@@ -192,6 +192,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
   </Canvas>
   <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
+  <Credits /> {/* 貼圖的 CC BY 4.0 出處 */}
 </App>
 ```
 
@@ -216,11 +217,13 @@ src/
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
-            constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  units.ts
+            constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
+            units.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
-  ui/       Labels/  Timeline/  ScaleToggle/
+  ui/       Labels/  Timeline/  ScaleToggle/  Credits/
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
+.github/workflows/  deploy.yml
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
@@ -230,6 +233,13 @@ tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.t
 Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
+
+**部署**
+
+- GitHub Pages，由 `.github/workflows/deploy.yml` 在推上 `main` 時跑 lint、格式檢查、測試、建置後發布。
+- Pages 網址在 `/<repo>/` 底下：workflow 把 `BASE_PATH` 設成 `/${repo}/`，`vite.config.ts` 拿來當 `base`。`index.html` 與打包的資源由 Vite 自動加前綴；程式裡的貼圖路徑走 `textureUrl`（`import.meta.env.BASE_URL`），寫死 `/textures/...` 會在子路徑下 404。
+- 在 Windows 的 Git Bash 本機試建時，`/astro-3d/` 會被轉成 `C:/Program Files/Git/astro-3d/`，要加 `MSYS_NO_PATHCONV=1`；CI 在 Linux 上沒有這個問題。
+- 貼圖是 CC BY 4.0，頁面底部的 `<Credits>` 標示出處與授權，逐檔對照在 `public/textures/CREDITS.md`。
 
 ## 里程碑與時程
 

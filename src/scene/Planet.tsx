@@ -12,6 +12,7 @@ import { rotationAngle } from "@/astro/poles";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
 import { SaturnMaterial } from "@/scene/SaturnMaterial";
 import { SaturnRing } from "@/scene/SaturnRing";
+import { textureUrl } from "@/scene/textures";
 import { useStore } from "@/state/store";
 
 import type { Planet as PlanetId } from "@/astro/elements";
@@ -38,7 +39,7 @@ const TILT = Object.fromEntries(planets.map((p) => [p, bodyQuaternion(p)])) as R
 
 /** Equirectangular color map; loading suspends, so the solid-color fallback shows until then. */
 function PlanetMaterial({ id }: { id: PlanetId }) {
-  const texture = useTexture(`/textures/${id}.jpg`);
+  const texture = useTexture(textureUrl(`${id}.jpg`));
   return <meshStandardMaterial map={texture} />;
 }
 

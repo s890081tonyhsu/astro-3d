@@ -7,6 +7,7 @@ import type { Mesh } from "three";
 import { SUN_RADIUS_KM } from "@/astro/bodies";
 import { rotationAngle } from "@/astro/poles";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
+import { textureUrl } from "@/scene/textures";
 import { useStore } from "@/state/store";
 
 import { SPHERE_SEGMENTS } from "./constants";
@@ -17,7 +18,7 @@ const SUN_TILT = bodyQuaternion("sun");
 
 /** Unlit, like the fallback: the Sun is the light source. */
 function SunMaterial() {
-  const texture = useTexture("/textures/sun.jpg");
+  const texture = useTexture(textureUrl("sun.jpg"));
   return <meshBasicMaterial map={texture} />;
 }
 

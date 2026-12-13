@@ -12,6 +12,7 @@ import planetShadowFragment from "@/scene/shaders/planet_shadow_fragment.glsl?ra
 import planetShadowParsFragment from "@/scene/shaders/planet_shadow_pars_fragment.glsl?raw";
 import sunLocalParsVertex from "@/scene/shaders/sun_local_pars_vertex.glsl?raw";
 import sunLocalVertex from "@/scene/shaders/sun_local_vertex.glsl?raw";
+import { textureUrl } from "@/scene/textures";
 
 import { kmToWorld } from "./units";
 
@@ -32,7 +33,7 @@ const NIGHT_LEVEL = AMBIENT_INTENSITY / Math.PI;
 
 /** Unlit, so both faces show the same, with Saturn's shadow on it. */
 function RingMaterial({ radiusScale }: { radiusScale: number }) {
-  const texture = useTexture("/textures/saturn_ring.png");
+  const texture = useTexture(textureUrl("saturn_ring.png"));
   const planetRadius = kmToWorld(PLANET_RADIUS_KM.saturn) * radiusScale;
 
   const uniforms = useMemo(

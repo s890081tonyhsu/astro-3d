@@ -66,6 +66,24 @@ body {
   margin: 0;
 }
 
+.ui-credits {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 10000;
+  margin: 0;
+  padding: 4px;
+  transform: translateX(-50%);
+  background: rgb(0 0 0 / 60%);
+  opacity: 0.7;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ui-credits a {
+  color: inherit;
+}
+
 /* Overlay for planet labels; only the labels take pointer events, the canvas gets the rest */
 .ui-labels {
   position: fixed;

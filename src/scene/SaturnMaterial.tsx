@@ -10,6 +10,7 @@ import ringShadowFragment from "@/scene/shaders/ring_shadow_fragment.glsl?raw";
 import ringShadowParsFragment from "@/scene/shaders/ring_shadow_pars_fragment.glsl?raw";
 import sunLocalParsVertex from "@/scene/shaders/sun_local_pars_vertex.glsl?raw";
 import sunLocalVertex from "@/scene/shaders/sun_local_vertex.glsl?raw";
+import { textureUrl } from "@/scene/textures";
 import { kmToWorld } from "@/scene/units";
 
 /**
@@ -17,8 +18,8 @@ import { kmToWorld } from "@/scene/units";
  * test runs in Saturn's local frame; the vertex shader moves the Sun there, so no per-frame JS.
  */
 export function SaturnMaterial({ radiusScale }: { radiusScale: number }) {
-  const map = useTexture("/textures/saturn.jpg");
-  const ringMap = useTexture("/textures/saturn_ring.png");
+  const map = useTexture(textureUrl("saturn.jpg"));
+  const ringMap = useTexture(textureUrl("saturn_ring.png"));
 
   // Same radii as SaturnRing's geometry.
   const inner = kmToWorld(SATURN_RING_KM.inner) * radiusScale;

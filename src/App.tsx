@@ -14,6 +14,7 @@ import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { useStore } from "@/state/store";
+import { Credits } from "@/ui/Credits";
 import { Labels } from "@/ui/Labels";
 import { ScaleToggle } from "@/ui/ScaleToggle";
 import { Timeline } from "@/ui/Timeline";
@@ -81,6 +82,7 @@ export default function App() {
       <Labels className="ui-labels" />
       <Timeline className="ui-timeline" />
       <ScaleToggle className="ui-scale" />
+      <Credits className="ui-credits" />
     </>
   );
 }
