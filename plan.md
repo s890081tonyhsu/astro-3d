@@ -133,6 +133,8 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 材質用 `meshBasicMaterial`（`DoubleSide`、`transparent`）。`meshStandardMaterial` 依法線打光，背面全暗；土星在春秋分前後（最近一次是 2025 年）陽光幾乎平貼環面掠過，正面也暗。改用不受光照的材質，代價是看不到土星投在環上的影子，之後用 shader 補。
 - 環投在土星上的影子：`SaturnMaterial` 用 `onBeforeCompile` 改 `meshStandardMaterial`。在土星的 local frame 裡算（中心在原點、環面 y = 0），vertex shader 把太陽（世界原點）轉進 local frame，不用每幀跑 JS。fragment 從表面點往太陽走，t = −p.y / d.y 落在 (0, 1] 就在環面相交，交點半徑落在環內時，取環貼圖在 u = (r − inner) / (outer − inner) 的 alpha，`directDiffuse` 與 `directSpecular` 乘上 1 − alpha；環境光不動，影子跟夜面一致。同一套幾何的 TS 版是 `ringPlaneCrossing`，由測試固定。
   - `onBeforeCompile` 只在建 program 時執行，換比例時用 `key={radiusScale}` 重建材質，新的環半徑才會進 uniform。
+  - GLSL 放在 `scene/shaders/*.glsl`，用 Vite 的 `?raw` 載入，不加套件；檔名照 three 的 chunk 慣例，`_pars_` 是宣告，另一個是 main 裡的程式。目的是編輯時有語法高亮，片段本身引用 three 的 `reflectedLight`、`transformed`，單獨丟給 GLSL 驗證器仍會報錯。
+  - `inject` 取代字串 `.replace`：找不到錨點（three 升版改了 chunk 名稱）就丟錯，不會靜靜少掉影子。
   - 驗證：2026-12-13（環面太陽仰角 B′ = −8.76°）影子是北半球赤道附近的一條帶，中間有卡西尼環縫的亮線；2017-05-24（+26.7°）落在南半球、寬很多，極區附近又亮起來（R·cot 26.7° ≈ 1.99R，正好是卡西尼環縫）。兩種比例一樣。
 - 環的 `Suspense` fallback 是 `null`：聚焦只看土星本體，環等貼圖載完再出現即可。
 - 待辦：出現第二顆有環的行星時，再泛化成 `RINGS` 設定表與 `<PlanetRing id>`。
@@ -210,12 +212,14 @@ src/
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  ringShadow.ts  ringUv.ts  units.ts
+            shaders/  inject.ts  ring_shadow_{pars_,}{vertex,fragment}.glsl
   ui/       Labels/  Timeline/  ScaleToggle/
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
-            lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts  fixtures/
+            lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
+            inject.test.ts  fixtures/
 ```
 
 Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
