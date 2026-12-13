@@ -46,3 +46,7 @@ public/
 - `src/astro/` 不得 import React、three、zustand，也不得 import 其他 `src/` 層（`@/…` 或 `../…`），只能 import 同層檔案。這條規則由 `.oxlintrc.json` 強制。
 - `scene/` 在 `useFrame` 內以 `useStore.getState()` 讀狀態並直接改 mesh，不在每幀觸發 React render。
 - 模組匯入使用 `@/` 別名（對應 `src/`），設定在 `tsconfig.app.json` 與 `vite.config.ts`。
+
+## 授權
+
+程式碼以 [MIT](LICENSE) 授權。`public/textures/` 的貼圖不在此列：來自 Solar System Scope，以 CC BY 4.0 授權，出處見 [CREDITS.md](public/textures/CREDITS.md)。
