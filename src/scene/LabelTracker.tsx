@@ -1,10 +1,17 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 
+import { MIN_PIXEL_RADIUS } from "@/scene/constants";
 import { labelElements } from "@/ui/Labels/elements";
 
 /** Scratch vector, reused every frame. */
 const projected = new Vector3();
+
+/**
+ * Pixels between a label's bottom edge and its planet's center: clears the smallest planet
+ * (MIN_PIXEL_RADIUS) by 2 px, so the label never covers the dot it names.
+ */
+const LABEL_LIFT = MIN_PIXEL_RADIUS + 2;
 
 /**
  * Moves each DOM label from `<Labels>` onto its planet's spot on screen, every frame, without a
@@ -32,7 +39,7 @@ export function LabelTracker() {
       const x = (projected.x * 0.5 + 0.5) * size.width;
       const y = (-projected.y * 0.5 + 0.5) * size.height;
 
-      element.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+      element.style.transform = `translate(-50%, -100%) translate(${x}px, ${y - LABEL_LIFT}px)`;
     }
   });
 

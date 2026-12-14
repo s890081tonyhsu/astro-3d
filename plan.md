@@ -106,7 +106,8 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - `Planet` 每幀在 `place()` 之後，由鏡頭距離 d、垂直 fov 與畫面高 H 算 `minPixelScale`，寫進 mesh 的 `scale`，geometry 的半徑不變。畫面半徑 = R / (d · tan(fov / 2)) · H / 2，不足時放大 minPixels / 畫面半徑 倍，不會縮小。環是土星 mesh 的子物件，跟著放大；點擊範圍也一起變大。
 - `CameraRig` 的 `worldRadius` 只讀 geometry 的 bounding sphere，不乘 mesh 的 scale（行星的上層都沒有 scale），聚焦距離仍由真實半徑算，從遠處聚焦不會飛到過遠的距離。
 - mesh 有了 scale 之後，`sun_local_vertex` 把太陽轉進 local frame 的反矩陣從 transpose 改成 transpose / s²：mat3(modelMatrix) 是旋轉乘上等比縮放 s。兩種土星影子共用這段，太陽方向才正確。
-- 限制：`Planet` 的 `useFrame` 比 `CameraRig` 先跑，scale 用的是上一幀的鏡頭位置。從全景聚焦水星的第一幀，鏡頭由 19.7 au 跳到 6.4 au，那一幀水星約 9 px 而不是 3 px；平常旋轉看不出差別，不處理。標籤置中蓋在行星上，放大後 6 px 寬的點會被標籤的半透明底遮住。
+- 限制：`Planet` 的 `useFrame` 比 `CameraRig` 先跑，scale 用的是上一幀的鏡頭位置。從全景聚焦水星的第一幀，鏡頭由 19.7 au 跳到 6.4 au，那一幀水星約 9 px 而不是 3 px；平常旋轉看不出差別，不處理。
+- 標籤原本置中蓋在行星上，6 px 寬的點會被半透明底遮住。`LabelTracker` 改把標籤的下緣放在行星中心上方 `MIN_PIXEL_RADIUS + 2` px（`LABEL_LIFT`），最小的點完整露出。固定位移而不跟著行星的畫面半徑走：聚焦時標籤落在圓盤上半部，近看時也不會被推出畫面頂端。
 - 驗證（715 px 高的視窗）：全景時水星 ×2.89、火星 ×2.24、金星 ×1.22、地球 ×1.17，類木行星維持 1。從全景聚焦水星，最終距離與由真實半徑算出的 `focusDistance` 相同（比值 1.0000），scale 回到 1。
 
 **鏡頭視角**
