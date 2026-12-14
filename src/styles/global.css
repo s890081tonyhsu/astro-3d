@@ -144,6 +144,53 @@ body {
   color: inherit;
 }
 
+.ui-info {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  min-width: 160px;
+  padding: 8px 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  background: rgb(15 18 28 / 70%);
+  backdrop-filter: blur(8px);
+  color: #e5e7eb;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-info h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ui-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.ui-info dt {
+  color: #9ca3af;
+}
+
+.ui-info dd {
+  margin: 0;
+  text-align: right;
+}
+
+.ui-info .frame {
+  margin: 6px 0;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.ui-info a {
+  color: #93b4fb;
+}
+
 /* Overlay for planet labels; only the labels take pointer events, the canvas gets the rest */
 .ui-labels {
   position: fixed;

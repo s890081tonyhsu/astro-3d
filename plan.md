@@ -20,22 +20,36 @@ Dec 5, 2026 · @Tony
 
 MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度或非行星天體的功能放到第二階段。
 
-| 功能                                   | MVP | 第二階段 |
-| -------------------------------------- | --- | -------- |
-| 太陽 + 八大行星位置（JPL 克卜勒近似）  | ✓   |          |
-| 軌道線（依軌道根數畫一整圈）           | ✓   |          |
-| 時間軸：播放、暫停、倍速、跳到指定日期 | ✓   |          |
-| 點選天體聚焦、鏡頭平滑飛行             | ✓   |          |
-| 天體名稱標籤                           | ✓   |          |
-| 縮放模式：示意比例 / 真實比例          | ✓   |          |
-| 行星貼圖（Solar System Scope）         | ✓   |          |
-| 土星環                                 | ✓   |          |
-| 自轉軸傾角（IAU 極軸）                 | ✓   |          |
-| 自轉                                   | ✓   |          |
-| 月球、伽利略衛星（Horizons 預抓資料）  |     | ✓        |
-| 冥王星、穀神星、哈雷彗星等小天體       |     | ✓        |
-| 探測器軌跡（如 Voyager、New Horizons） |     | ✓        |
-| URL 分享狀態（日期、聚焦對象、比例）   |     | ✓        |
+| 功能                                             | MVP | 第二階段 |
+| ------------------------------------------------ | --- | -------- |
+| 太陽 + 八大行星位置（JPL 克卜勒近似）            | ✓   |          |
+| 軌道線（依軌道根數畫一整圈）                     | ✓   |          |
+| 時間軸：播放、暫停、倍速、跳到指定日期           | ✓   |          |
+| 點選天體聚焦、鏡頭平滑飛行                       | ✓   |          |
+| 天體名稱標籤                                     | ✓   |          |
+| 縮放模式：示意比例 / 真實比例                    | ✓   |          |
+| 行星貼圖（Solar System Scope）                   | ✓   |          |
+| 土星環                                           | ✓   |          |
+| 自轉軸傾角（IAU 極軸）                           | ✓   |          |
+| 自轉                                             | ✓   |          |
+| 月球、伽利略衛星（Horizons 預抓資料）            |     | ✓        |
+| 冥王星、穀神星、哈雷彗星等小天體                 |     | ✓        |
+| 探測器軌跡（如 Voyager、New Horizons）           |     | ✓        |
+| URL 分享狀態（日期、聚焦對象、比例）             |     | ✓        |
+| 聚焦後的資訊面板（名稱、日心座標、維基百科連結） |     | ✓        |
+
+第二階段的呈現方式：
+
+- 衛星先畫成光點，有現成貼圖的再補成球體；不是每顆衛星都有貼圖。
+- 探測器一律畫成光點，聚焦後的面板附上介紹。
+- 介紹寫好之前，資訊面板只顯示名稱、日心黃道座標 λ、β、r（J2000），以及連到中文維基百科（`zh.wikipedia.org/zh-tw/<名稱>`）的連結。先用太陽與八大行星開發，太陽因此也能聚焦。
+
+**資訊面板**
+
+- 聚焦時顯示在左上角，全景時隱藏。座標由 `getPlanetPosition` 的直角座標經 `toSpherical`（`astro/frames.ts`）換成 λ、β、r；太陽在原點，λ、β 沒有方向，顯示「—」。
+- 用 `useShallow` 訂閱格式化後的字串，顯示的位數變了才重繪，和時間軸的日期同一個做法。
+- 名稱集中在 `ui/bodyNames.ts` 的 `BODY_NAME`，標籤與面板共用；名稱同時是維基百科的條目名稱。
+- 驗證（2026-12-14）：地球 λ = 82.12°、r = 0.9844 AU，與 12 月太陽視黃經約 260° 反推的約 80° 一致，r 也接近 1 月初近日點的 0.983 AU；播放時數值跟著更新。
 
 **不做**：即時呼叫 Horizons（改為建置時預抓）、恆星星表與星座、VR/AR、後端伺服器。
 
@@ -198,7 +212,8 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
     <StatsGl /> {/* 效能面板，只在開發版 */}
   </Canvas>
-  <Labels /> {/* ×8 DOM 按鈕，在 Canvas 外 */}
+  <Labels /> {/* ×9 DOM 按鈕（太陽 + 八大行星），在 Canvas 外 */}
+  <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
   <Credits /> {/* 貼圖的 CC BY 4.0 出處 */}
 </App>
@@ -221,24 +236,24 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 ```
 src/
   App.tsx  main.tsx
-  astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts
+  astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
-  ui/       Labels/  Timeline/  ScaleToggle/  Credits/
+  ui/       Labels/  Timeline/  ScaleToggle/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts
 .github/workflows/  deploy.yml
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
-            inject.test.ts  planetShadow.test.ts  fixtures/
+            inject.test.ts  planetShadow.test.ts  frames.test.ts  fixtures/
 ```
 
-Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`。
+Horizons 星曆階段再加 `astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`；座標系轉換放進現有的 `astro/frames.ts`。
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
 

@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { Leva, useControls } from "leva";
 import { useEffect } from "react";
 
+import { bodies } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
 import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS } from "@/scene/constants";
@@ -15,6 +16,7 @@ import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { useStore } from "@/state/store";
 import { Credits } from "@/ui/Credits";
+import { InfoPanel } from "@/ui/InfoPanel";
 import { Labels } from "@/ui/Labels";
 import { ScaleToggle } from "@/ui/ScaleToggle";
 import { Timeline } from "@/ui/Timeline";
@@ -27,7 +29,7 @@ export default function App() {
   const [{ fov, logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
     focus: {
       value: useStore.getState().focus,
-      options: ["overview", ...planets] as FocusTarget[],
+      options: ["overview", ...bodies] as FocusTarget[],
       label: "聚焦",
       onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
     },
@@ -86,6 +88,7 @@ export default function App() {
         {import.meta.env.DEV && <StatsGl className="stats-panel" />}
       </Canvas>
       <Labels className="ui-labels" />
+      <InfoPanel className="ui-info" />
       <Timeline className="ui-timeline" />
       <ScaleToggle className="ui-scale" />
       <Credits className="ui-credits" />

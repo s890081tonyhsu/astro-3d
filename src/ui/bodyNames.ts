@@ -1,0 +1,19 @@
+import type { Body } from "@/astro/bodies";
+
+/** Display names. Ids stay the keys everywhere else; to translate, swap this for one map per locale. */
+export const BODY_NAME: Record<Body, string> = {
+  sun: "太陽",
+  mercury: "水星",
+  venus: "金星",
+  earth: "地球",
+  mars: "火星",
+  jupiter: "木星",
+  saturn: "土星",
+  uranus: "天王星",
+  neptune: "海王星",
+};
+
+/** Traditional Chinese Wikipedia article; each display name is also its article title. */
+export function wikiUrl(body: Body): string {
+  return `https://zh.wikipedia.org/zh-tw/${encodeURIComponent(BODY_NAME[body])}`;
+}

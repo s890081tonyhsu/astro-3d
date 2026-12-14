@@ -2,6 +2,7 @@ import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useLayoutEffect, useRef } from "react";
 
+import type { ThreeEvent } from "@react-three/fiber";
 import type { Mesh } from "three";
 
 import { SUN_RADIUS_KM } from "@/astro/bodies";
@@ -36,9 +37,16 @@ export function Sun({ radiusScale }: { radiusScale: number }) {
   useLayoutEffect(spin, []);
   useFrame(spin);
 
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta > 2) return;
+
+    useStore.getState().setFocus("sun");
+  };
+
   return (
     <>
-      <mesh ref={ref}>
+      <mesh ref={ref} name="sun" onClick={handleClick}>
         <sphereGeometry args={[radius, ...SPHERE_SEGMENTS]} />
         <Suspense fallback={<meshBasicMaterial color={SUN_COLOR} />}>
           <SunMaterial />

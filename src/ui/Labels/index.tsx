@@ -1,36 +1,25 @@
-import { planets } from "@/astro/elements";
+import { bodies } from "@/astro/bodies";
 import { useStore } from "@/state/store";
+import { BODY_NAME } from "@/ui/bodyNames";
 
-import type { Planet } from "@/astro/elements";
+import type { Body } from "@/astro/bodies";
 
 import { labelElements } from "./elements";
-
-/** Display names. Ids stay the keys everywhere else; to translate, swap this for one map per locale. */
-const PLANET_NAME: Record<Planet, string> = {
-  mercury: "水星",
-  venus: "金星",
-  earth: "地球",
-  mars: "火星",
-  jupiter: "木星",
-  saturn: "土星",
-  uranus: "天王星",
-  neptune: "海王星",
-};
 
 type Props = {
   className?: string;
 };
 
-const focusOn = (id: Planet) => useStore.getState().setFocus(id);
+const focusOn = (id: Body) => useStore.getState().setFocus(id);
 
 /**
- * Planet names as plain DOM over the canvas, so any script renders with system fonts. They render
+ * Body names as plain DOM over the canvas, so any script renders with system fonts. They render
  * once; `<LabelTracker>` inside the Canvas moves them every frame.
  */
 export function Labels({ className }: Props) {
   return (
     <div className={className}>
-      {planets.map((id) => (
+      {bodies.map((id) => (
         <button
           key={id}
           type="button"
@@ -43,7 +32,7 @@ export function Labels({ className }: Props) {
           }}
           onClick={() => focusOn(id)}
         >
-          {PLANET_NAME[id]}
+          {BODY_NAME[id]}
         </button>
       ))}
     </div>
