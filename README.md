@@ -2,6 +2,8 @@
 
 線上展示：<https://s890081tonyhsu.github.io/astro-3d/>
 
+![聚焦土星：環在土星上的陰影與土星在環上的陰影](docs/screenshot.png)
+
 瀏覽器中可互動的太陽系 3D 投影（React Three Fiber）。設計與里程碑見 [plan.md](plan.md)。
 
 ## 開發
