@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
-import { AMBIENT_INTENSITY } from "@/scene/constants";
+import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS } from "@/scene/constants";
 import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
@@ -39,6 +39,7 @@ export default function App() {
   const scale = useStore((state) => state.scale);
   const planetRadiusScale = scale === "illustrative" ? planetScale : 1;
   const sunRadiusScale = scale === "illustrative" ? sunScale : 1;
+  const minPixelRadius = scale === "illustrative" ? MIN_PIXEL_RADIUS : 0;
 
   // Focus also changes outside the panel (Esc); mirror it back without re-rendering App.
   useEffect(
@@ -66,7 +67,12 @@ export default function App() {
         <SolarSystemRoot>
           <Sun radiusScale={sunRadiusScale} />
           {planets.map((id) => (
-            <Planet key={id} id={id} radiusScale={planetRadiusScale} />
+            <Planet
+              key={id}
+              id={id}
+              radiusScale={planetRadiusScale}
+              minPixelRadius={minPixelRadius}
+            />
           ))}
           {planets.map((id) => (
             <OrbitLine key={id} id={id} />

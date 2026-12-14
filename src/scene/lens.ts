@@ -33,3 +33,25 @@ export function focusDistance(
   const halfAngle = (Math.min(verticalRad, horizontalRad) * fill) / 2;
   return radius / Math.sin(halfAngle);
 }
+
+/**
+ * Uniform scale that makes a sphere of `radius` at `distance` from the camera span at least
+ * `minPixels` of radius on screen, `viewportHeight` pixels tall. 1 when it already does, so it
+ * never shrinks the sphere; `minPixels` 0 always gives 1. `radius` and `distance` share a unit.
+ */
+export function minPixelScale(
+  radius: number,
+  distance: number,
+  verticalDeg: number,
+  viewportHeight: number,
+  minPixels: number,
+): number {
+  const verticalRad = verticalDeg * DEG_TO_RAD;
+  const halfAngle = verticalRad / 2;
+  const halfFrustumHeight = Math.tan(halfAngle) * distance;
+
+  const ratio = radius / halfFrustumHeight;
+  const currentPixelRadius = ratio * (viewportHeight / 2);
+
+  return Math.max(1, minPixels / currentPixelRadius);
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEG_TO_RAD } from "@/astro/constants";
-import { focusDistance, verticalFovFromDiagonal } from "@/scene/lens";
+import { focusDistance, minPixelScale, verticalFovFromDiagonal } from "@/scene/lens";
 
 const rad = (deg: number) => deg * DEG_TO_RAD;
 
@@ -54,5 +54,43 @@ describe("focusDistance", () => {
     const d2 = focusDistance(2, 40, 16 / 9, 0.5);
 
     expect(d2 / d1).toBe(2);
+  });
+});
+
+describe("minPixelScale", () => {
+  const normalCaseParams = { radius: 1, verticalDeg: 90, viewportHeight: 1000 };
+
+  it("is 1 when the sphere already spans more than minPixels", () => {
+    const { radius, verticalDeg, viewportHeight } = normalCaseParams;
+    const distance = 10;
+    const minPixels = 20;
+    expect(minPixelScale(radius, distance, verticalDeg, viewportHeight, minPixels)).toBe(1);
+  });
+
+  it("lifts a sphere spanning half of minPixels by 2", () => {
+    const { radius, verticalDeg, viewportHeight } = normalCaseParams;
+    const distance = 25;
+    const minPixels = 40;
+
+    expect(minPixelScale(radius, distance, verticalDeg, viewportHeight, minPixels)).toBeCloseTo(2);
+  });
+
+  it("is 1 when minPixels is 0", () => {
+    const { radius, verticalDeg, viewportHeight } = normalCaseParams;
+    const distance = 10000;
+    const minPixels = 0;
+
+    expect(minPixelScale(radius, distance, verticalDeg, viewportHeight, minPixels)).toBe(1);
+  });
+
+  it("grows linearly with distance once the minimum applies", () => {
+    const { radius, verticalDeg, viewportHeight } = normalCaseParams;
+    const distances = [50, 150];
+    const minPixels = 100;
+
+    const result = distances.map((distance) =>
+      minPixelScale(radius, distance, verticalDeg, viewportHeight, minPixels),
+    );
+    expect(result[1] / result[0]).toBeCloseTo(3);
   });
 });

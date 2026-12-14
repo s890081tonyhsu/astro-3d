@@ -46,12 +46,14 @@ type Flight = {
   lookOffset: Vector3;
 };
 
-/** Radius of the planet's sphere in world units (au). */
+/**
+ * Radius of the planet's sphere in world units (au), before Planet's on-screen minimum scales the
+ * mesh up. Read from the geometry alone: no ancestor of a planet carries a scale.
+ */
 function worldRadius(mesh: Mesh): number {
   const { geometry } = mesh;
   if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
-  const radius = geometry.boundingSphere?.radius ?? 0;
-  return radius * mesh.getWorldScale(new Vector3()).x;
+  return geometry.boundingSphere?.radius ?? 0;
 }
 
 /** Truck (pan) would fight the per-frame follow, so it is off while a planet is focused. */

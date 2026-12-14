@@ -1,6 +1,7 @@
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useLayoutEffect, useRef } from "react";
+import { PerspectiveCamera, Vector3 } from "three";
 
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Mesh, Quaternion } from "three";
@@ -9,6 +10,7 @@ import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
 import { rotationAngle } from "@/astro/poles";
+import { minPixelScale } from "@/scene/lens";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
 import { SaturnMaterial } from "@/scene/SaturnMaterial";
 import { SaturnRing } from "@/scene/SaturnRing";
@@ -37,6 +39,9 @@ const TILT = Object.fromEntries(planets.map((p) => [p, bodyQuaternion(p)])) as R
   Quaternion
 >;
 
+/** Scratch vector for the planet's world position, reused every frame. */
+const worldPosition = new Vector3();
+
 /** Equirectangular color map; loading suspends, so the solid-color fallback shows until then. */
 function PlanetMaterial({ id }: { id: PlanetId }) {
   const texture = useTexture(textureUrl(`${id}.jpg`));
@@ -47,9 +52,11 @@ type Props = {
   id: PlanetId;
   /** Radius multiplier for the illustrative scale; 1 = true size */
   radiusScale: number;
+  /** Smallest on-screen radius in CSS pixels, kept by scaling the mesh; 0 turns it off. */
+  minPixelRadius: number;
 };
 
-export function Planet({ id, radiusScale }: Props) {
+export function Planet({ id, radiusScale, minPixelRadius }: Props) {
   const ref = useRef<Mesh>(null);
   const radius = kmToWorld(PLANET_RADIUS_KM[id]) * radiusScale;
   const place = (planetId: PlanetId) => {
@@ -69,7 +76,16 @@ export function Planet({ id, radiusScale }: Props) {
   };
 
   useLayoutEffect(() => place(id), [id]);
-  useFrame(() => place(id));
+  useFrame(({ camera, size }) => {
+    place(id);
+
+    const mesh = ref.current;
+    if (!mesh || !(camera instanceof PerspectiveCamera)) return;
+
+    const distance = mesh.getWorldPosition(worldPosition).distanceTo(camera.position);
+    const scale = minPixelScale(radius, distance, camera.fov, size.height, minPixelRadius);
+    mesh.scale.setScalar(scale);
+  });
 
   return (
     <mesh ref={ref} name={id} onClick={handleClick}>
