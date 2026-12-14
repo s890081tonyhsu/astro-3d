@@ -169,8 +169,6 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 架構分成四層：DOM 介面只改 Zustand store；`astro/` 是不依賴 React 與 three 的純函式；R3F 場景在 `useFrame` 內讀 store、呼叫 `astro/`，直接改 mesh，整個播放過程不觸發 React render。
 
-&#91;embedded content: 執行時架構 · 資料、狀態、計算、呈現四層\]
-
 UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立測試。
 
 **元件樹**
@@ -244,8 +242,6 @@ Horizons 星曆階段再加 `astro/frames.ts`（座標系轉換）、`astro/herm
 ## 里程碑與時程
 
 以業餘投入估計，約 5 週完成 MVP、8 週完成第一波擴充；每個關卡未過不進下一階段。
-
-&#91;embedded content: 里程碑 · 4 個階段、3 道關卡\]
 
 關卡 G1 與 G2 先把精度與效能風險排除，功能開發從第 4 週才開始。
 

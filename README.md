@@ -1,5 +1,7 @@
 # Astro 3D
 
+線上展示：<https://s890081tonyhsu.github.io/astro-3d/>
+
 瀏覽器中可互動的太陽系 3D 投影（React Three Fiber）。設計與里程碑見 [plan.md](plan.md)。
 
 ## 開發
