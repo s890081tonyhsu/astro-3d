@@ -198,7 +198,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 3. `scripts/fetch-ephemeris.ts`：抓月球資料，寫成 `public/ephemeris/moon.json` 與 `public/ephemeris/moon/*.bin`。解析與切檔是 `scripts/horizonsVectors.ts` 的純函式，有單元測試。資料提交進 repo：部署不依賴 Horizons 是否正常，伽利略衛星做完約 33 MB，只增加一次。
 4. 場景：行星改成 group 包 mesh 與衛星系統，月球光點掛上去，地球移回真實中心。
 5. 伽利略衛星。
-6. 衛星的標籤、聚焦與資訊面板。
+6. 衛星的標籤、聚焦與資訊面板。待決：真實比例聚焦地球時，月球（約 60 R⊕）在畫面外，要拉遠 16–31 倍才會出現，且沒有線索指出方向。這一步決定要讓真實比例聚焦時框住整個衛星系統，還是在畫面邊緣加指向箭頭。
 
 **示意比例下的衛星系統**
 
@@ -211,7 +211,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - k 讓最內側的衛星落在放大後行星半徑的 1.5 倍：k = 1.5 × radiusScale × R / a_最內側。1.5 是呈現用的參數，不是科學計算，放進 Leva 與「行星放大」一起調。真實比例下 k = 1。
 - 以預設的 ×1000 估算：地球系統 k ≈ 25，月球離地球 1.5 個放大後半徑（0.064 AU）；木星系統 k ≈ 249，埃歐在 1.5 個放大後半徑，卡利斯多在 6.7 個（3.13 AU）。
 - 卡利斯多會延伸到離木星 3 AU，全景時會蓋過其他行星的軌道。示意比例下只有聚焦中的行星顯示衛星系統。
-- 待決：真實比例目前不套用最小畫面尺寸，行星只靠標籤找；衛星光點是固定像素大小，在真實比例下會比行星本體顯眼。要不要讓真實比例也套用最小畫面尺寸，做到場景那一步時再決定。
+- 兩種比例都只有聚焦中的行星顯示衛星系統。真實比例聚焦地球後拉遠，月球會出現在真實距離（60 R⊕）；全景照舊，真實比例仍不套用最小畫面尺寸。
 
 **中心與座標**
 
@@ -257,6 +257,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - `Planet` 改成 group（只有位置）包住 mesh（自轉、放大）與衛星系統 group（倍率 k）。衛星不掛在 mesh 底下，才不會跟著自轉與放大。`CameraRig` 照舊用 mesh 的名稱找聚焦對象。
 - 地球相對 EMB 的位移也乘上 k，和月球一致，質心關係在兩種比例下都成立。
 - 光點用 `THREE.Points`、`sizeAttenuation: false`，固定像素大小，有深度測試，被行星擋住時不畫。
+- 衛星系統隱藏時仍每幀取樣，因為地球的位移靠月球位置。檔案載入前月球不畫、地球回到 EMB；載入當前的檔案後，順便預抓前後各一檔。
 
 ## 技術架構
 
@@ -306,11 +307,12 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
+            moons.ts  ephemeris.ts
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
-            units.ts
+            units.ts  systemScale.ts  MoonSystem.tsx  ephemerisCache.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
@@ -320,7 +322,7 @@ public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
-            fixtures/
+            ephemeris.test.ts  systemScale.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。
