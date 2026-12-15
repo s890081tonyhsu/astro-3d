@@ -21,6 +21,10 @@ const CHUNK_DAYS = 3652;
 // Steps come from the step experiment in plan.md.
 const BODIES = {
   moon: { command: "301", center: "500@3", step: 1 },
+  io: { command: "501", center: "500@5", step: 0.125 },
+  europa: { command: "502", center: "500@5", step: 0.25 },
+  ganymede: { command: "503", center: "500@5", step: 0.5 },
+  callisto: { command: "504", center: "500@5", step: 1 },
 } as const;
 
 type BodyName = keyof typeof BODIES;
