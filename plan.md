@@ -57,20 +57,20 @@ MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度�
 
 MVP 用 JPL 公布的克卜勒近似根數在前端即時算位置，不需網路；第二階段的衛星與小天體改由建置腳本預先向 Horizons 抓狀態向量，存成靜態 JSON。
 
-| 來源                                                                         | 用途                                         | 格式與取得方式                              | 精度與限制                                                   |
-| ---------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
-| [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html)         | MVP 八大行星位置與軌道線                     | 根數表抄進 `src/data/elements.ts`，前端計算 | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
-| [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)               | 第二階段衛星、小天體、探測器；MVP 驗證用基準 | `EPHEM_TYPE=VECTORS`，建置時抓取，輸出 JSON | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段                  |
-| [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley）              | 建置腳本呼叫                                | —                                                            |
-| [Solar System Scope](https://www.solarsystemscope.com/textures/)             | 行星與太陽貼圖（2K）                         | 放 `public/textures`，出處見 `CREDITS.md`   | CC BY 4.0，需標示來源；色彩略加飽和                          |
-| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 探測器 GLB 模型（第二階段）                  | 下載後放 `public/models`                    | 遵守 NASA 媒體使用準則                                       |
+| 來源                                                                         | 用途                                         | 格式與取得方式                                          | 精度與限制                                                   |
+| ---------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html)         | MVP 八大行星位置與軌道線                     | 根數表抄進 `src/data/elements.ts`，前端計算             | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
+| [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)               | 第二階段衛星、小天體、探測器；MVP 驗證用基準 | `EPHEM_TYPE=VECTORS`，腳本預先抓取，二進位檔提交進 repo | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段                  |
+| [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley）              | 建置腳本呼叫                                            | —                                                            |
+| [Solar System Scope](https://www.solarsystemscope.com/textures/)             | 行星與太陽貼圖（2K）                         | 放 `public/textures`，出處見 `CREDITS.md`               | CC BY 4.0，需標示來源；色彩略加飽和                          |
+| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 探測器 GLB 模型（第二階段）                  | 下載後放 `public/models`                                | 遵守 NASA 媒體使用準則                                       |
 
 **Horizons 預抓管線（第二階段）**
 
-1. `scripts/fetch-ephemeris.ts` 讀取設定檔：天體 ID、中心、時間範圍、步長
+1. `scripts/fetch-ephemeris.ts` 的 `BODIES` 表列出天體 ID、中心與步長；時間範圍固定為時間軸的 1800–2050
 2. 呼叫 Horizons：`REF_PLANE='ECLIPTIC'`、`VEC_TABLE='2'`、`CSV_FORMAT='YES'`、`TIME_TYPE='UT'`。衛星用母行星系統質心當中心、`OUT_UNITS='KM-D'`；日心的小天體用 `CENTER='500@10'`、`'AU-D'`
 3. 解析 `$$SOE`…`$$EOE` 之間的 CSV 行，取 JDUT、X、Y、Z、VX、VY、VZ
-4. 依天體按十年切檔，寫成 float32 的二進位檔，另附小的 JSON 說明（id、中心、單位、起點、步長、筆數）
+4. 依天體約每十年（3652 天）切一檔，寫成 float32 的二進位檔，另附小的 JSON 說明（id、中心、單位、起點、步長、筆數、每檔筆數）。每檔多帶下一檔的第一筆，內插需要的前後兩筆一定在同一檔
 5. 前端依當前 JD 找到前後兩筆，用位置與速度做三次 Hermite 內插
 
 衛星以母行星為中心抓，在場景中掛在母行星底下，避免與日心座標相減造成精度損失。中心與時間的選法見「第二階段設計：衛星」。
@@ -195,7 +195,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 1. 步長實驗：決定內插步長與資料範圍（見「資料量」）。
 2. `astro/hermite.ts`：三次 Hermite 內插，純函式，單元測試固定。
-3. `scripts/fetch-ephemeris.ts`：抓月球資料，寫成 `public/ephemeris/moon.json`。
+3. `scripts/fetch-ephemeris.ts`：抓月球資料，寫成 `public/ephemeris/moon.json` 與 `public/ephemeris/moon/*.bin`。解析與切檔是 `scripts/horizonsVectors.ts` 的純函式，有單元測試。資料提交進 repo：部署不依賴 Horizons 是否正常，伽利略衛星做完約 33 MB，只增加一次。
 4. 場景：行星改成 group 包 mesh 與衛星系統，月球光點掛上去，地球移回真實中心。
 5. 伽利略衛星。
 6. 衛星的標籤、聚焦與資訊面板。
@@ -305,7 +305,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 ```
 src/
   App.tsx  main.tsx
-  astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts
+  astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
   state/    store.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
@@ -314,15 +314,16 @@ src/
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
-scripts/    fetch-horizons-fixtures.ts
+scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts
 .github/workflows/  deploy.yml
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
-            inject.test.ts  planetShadow.test.ts  frames.test.ts  fixtures/
+            inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
+            fixtures/
 ```
 
-Horizons 星曆階段再加 `astro/hermite.ts`（內插）與 `scripts/fetch-ephemeris.ts`；座標系轉換放進現有的 `astro/frames.ts`。
+星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。
 
 `astro/` 不 import `three` 或 React，只吃 JD 回傳 `[x, y, z]`，這是精度驗證能寫成單元測試的前提。
 

@@ -13,7 +13,8 @@
     "fmt:check": "oxfmt --check",
     "preview": "vite preview",
     "test": "vitest",
-    "fixtures:horizons": "node scripts/fetch-horizons-fixtures.ts"
+    "fixtures:horizons": "node scripts/fetch-horizons-fixtures.ts",
+    "ephemeris": "node scripts/fetch-ephemeris.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
