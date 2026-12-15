@@ -4,16 +4,19 @@ import { Suspense, useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 
 import type { ThreeEvent } from "@react-three/fiber";
-import type { Mesh, Quaternion } from "three";
+import type { Group, Mesh, Quaternion } from "three";
 
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
+import { MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { rotationAngle } from "@/astro/poles";
 import { minPixelScale } from "@/scene/lens";
+import { MoonSystem } from "@/scene/MoonSystem";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
 import { SaturnMaterial } from "@/scene/SaturnMaterial";
 import { SaturnRing } from "@/scene/SaturnRing";
+import { systemScale } from "@/scene/systemScale";
 import { textureUrl } from "@/scene/textures";
 import { useStore } from "@/state/store";
 
@@ -54,17 +57,26 @@ type Props = {
   radiusScale: number;
   /** Smallest on-screen radius in CSS pixels, kept by scaling the mesh; 0 turns it off. */
   minPixelRadius: number;
+  /** Distance of the innermost moon from the center, in enlarged planet radii (see systemScale). */
+  moonMargin: number;
 };
 
-export function Planet({ id, radiusScale, minPixelRadius }: Props) {
+export function Planet({ id, radiusScale, minPixelRadius, moonMargin }: Props) {
+  const system = useRef<Group>(null);
   const ref = useRef<Mesh>(null);
   const radius = kmToWorld(PLANET_RADIUS_KM[id]) * radiusScale;
+  const moons = MOONS_OF[id];
+  const innermostKm = Math.min(...moons.map((moon) => MOON_SEMI_MAJOR_KM[moon]));
+  const moonScale = systemScale(radiusScale, PLANET_RADIUS_KM[id], innermostKm, moonMargin);
+  const focused = useStore((state) => state.focus === id);
+
+  // The group sits on the system barycenter; the mesh carries spin, size, and any offset from it.
   const place = (planetId: PlanetId) => {
-    if (!ref.current) return;
+    if (!system.current || !ref.current) return;
 
     const { jd } = useStore.getState();
     const [x, y, z] = getPlanetPosition(planetId, jd);
-    ref.current.position.set(x, y, z);
+    system.current.position.set(x, y, z);
     applySpin(ref.current.quaternion, TILT[planetId], rotationAngle(planetId, jd));
   };
 
@@ -88,18 +100,23 @@ export function Planet({ id, radiusScale, minPixelRadius }: Props) {
   });
 
   return (
-    <mesh ref={ref} name={id} onClick={handleClick}>
-      <sphereGeometry args={[radius, ...SPHERE_SEGMENTS]} />
-      {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
-          working while the texture loads. */}
-      <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
-        {id === "saturn" ? (
-          <SaturnMaterial radiusScale={radiusScale} />
-        ) : (
-          <PlanetMaterial id={id} />
-        )}
-      </Suspense>
-      {id === "saturn" && <SaturnRing radiusScale={radiusScale} />}
-    </mesh>
+    <group ref={system}>
+      <mesh ref={ref} name={id} onClick={handleClick}>
+        <sphereGeometry args={[radius, ...SPHERE_SEGMENTS]} />
+        {/* Only the material suspends: the mesh, its ref and name stay, so focus and labels keep
+            working while the texture loads. */}
+        <Suspense fallback={<meshStandardMaterial color={COLOR[id]} />}>
+          {id === "saturn" ? (
+            <SaturnMaterial radiusScale={radiusScale} />
+          ) : (
+            <PlanetMaterial id={id} />
+          )}
+        </Suspense>
+        {id === "saturn" && <SaturnRing radiusScale={radiusScale} />}
+      </mesh>
+      {moons.length > 0 && (
+        <MoonSystem planet={id} scale={moonScale} visible={focused} body={ref} />
+      )}
+    </group>
   );
 }

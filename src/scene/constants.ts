@@ -9,3 +9,9 @@ export const MIN_PIXEL_RADIUS = 3;
 
 /** Ambient light intensity: lights the night sides, and sets how dark shadows get. */
 export const AMBIENT_INTENSITY = 0.05;
+
+/** On-screen diameter of a moon's point, in CSS pixels. */
+export const MOON_POINT_DIAMETER = 4;
+
+/** Default distance of the innermost moon in the illustrative scale, in enlarged planet radii. */
+export const MOON_MARGIN = 1.5;

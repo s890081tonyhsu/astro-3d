@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { bodies } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
-import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS } from "@/scene/constants";
+import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS, MOON_MARGIN } from "@/scene/constants";
 import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
@@ -26,7 +26,7 @@ import type { FocusTarget } from "@/state/store";
 const resetFocus = () => useStore.getState().setFocus("overview");
 
 export default function App() {
-  const [{ fov, logDepth, planetScale, sunScale }, setControls] = useControls(() => ({
+  const [{ fov, logDepth, planetScale, sunScale, moonMargin }, setControls] = useControls(() => ({
     focus: {
       value: useStore.getState().focus,
       options: ["overview", ...bodies] as FocusTarget[],
@@ -37,6 +37,7 @@ export default function App() {
     logDepth: { value: true, label: "log depth" },
     planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
     sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
+    moonMargin: { value: MOON_MARGIN, min: 1.1, max: 5, step: 0.1, label: "衛星間距" },
   }));
   const scale = useStore((state) => state.scale);
   const planetRadiusScale = scale === "illustrative" ? planetScale : 1;
@@ -74,6 +75,7 @@ export default function App() {
               id={id}
               radiusScale={planetRadiusScale}
               minPixelRadius={minPixelRadius}
+              moonMargin={moonMargin}
             />
           ))}
           {planets.map((id) => (
