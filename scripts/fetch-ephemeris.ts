@@ -1,4 +1,4 @@
-// Fetches moon state vectors from JPL Horizons and writes public/ephemeris/<body>.json plus
+// Fetches moon and small-body state vectors from JPL Horizons and writes public/ephemeris/<body>.json plus
 // public/ephemeris/<body>/<nn>.bin (little-endian float32, x y z vx vy vz per sample).
 // Rerun: pnpm ephemeris [body ...]
 
@@ -17,17 +17,48 @@ const OUT = new URL("../public/ephemeris/", import.meta.url);
 /** About a decade of samples per file, whatever the step. */
 const CHUNK_DAYS = 3652;
 
-// Centers are system barycenters, matching what the approximate planet elements describe.
-// Steps come from the step experiment in plan.md.
+/** An orbit solution and the JD it takes over from; it must be a file's first sample. */
+type Solution = { fromJd: number; command: string };
+
+// Moon centers are system barycenters, matching what the approximate planet elements describe;
+// small bodies are heliocentric. Steps come from the step experiments in plan.md.
 const BODIES = {
   moon: { command: "301", center: "500@3", step: 1 },
   io: { command: "501", center: "500@5", step: 0.125 },
   europa: { command: "502", center: "500@5", step: 0.25 },
   ganymede: { command: "503", center: "500@5", step: 0.5 },
   callisto: { command: "504", center: "500@5", step: 1 },
-} as const;
+  // The Pluto system barycenter: Pluto's own ephemeris (999) starts two days after 1800-01-01.
+  pluto: { command: "9", center: "500@10", step: 25 },
+  ceres: { command: "1;", center: "500@10", step: 25 },
+  // One orbit solution per return (1835, 1910, 1986), switched at file starts near aphelion.
+  halley: {
+    command: [
+      { fromJd: EPHEMERIS_START_JD, command: "90000028;" },
+      { fromJd: 2404064.0, command: "90000029;" },
+      { fromJd: 2433284.0, command: "90000030;" },
+    ],
+    center: "500@10",
+    step: 2.5,
+  },
+} as const satisfies Record<
+  string,
+  { command: string | readonly Solution[]; center: string; step: number }
+>;
 
 type BodyName = keyof typeof BODIES;
+
+/** The command for the file starting at `startJd`; throws if a solution starts mid-file. */
+function commandFor(command: string | readonly Solution[], chunkStarts: number[], startJd: number) {
+  if (typeof command === "string") return command;
+
+  for (const { fromJd } of command) {
+    if (!chunkStarts.includes(fromJd)) throw new Error(`Solution from JD${fromJd} starts mid-file`);
+  }
+  const solution = command.findLast(({ fromJd }) => fromJd <= startJd);
+  if (!solution) throw new Error(`No solution covers JD${startJd}`);
+  return solution.command;
+}
 
 async function fetchChunk(
   command: string,
@@ -83,12 +114,14 @@ async function fetchBody(name: BodyName) {
   await mkdir(dir, { recursive: true });
 
   let version = "";
+  const chunkStarts = chunks.map(({ startJd }) => startJd);
   for (const [index, { startJd, rows }] of chunks.entries()) {
-    const chunk = await fetchChunk(command, center, step, startJd, rows);
+    const chunkCommand = commandFor(command, chunkStarts, startJd);
+    const chunk = await fetchChunk(chunkCommand, center, step, startJd, rows);
     version = chunk.version;
     const file = `${String(index).padStart(2, "0")}.bin`;
     await writeFile(new URL(file, dir), new Uint8Array(chunk.data.buffer));
-    console.log(`${name} ${file}: ${rows} rows from JD${startJd}`);
+    console.log(`${name} ${file}: ${rows} rows from JD${startJd} (${chunkCommand})`);
   }
 
   const header = {
