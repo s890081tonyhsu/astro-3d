@@ -5,16 +5,37 @@ import { InterleavedBufferAttribute } from "three";
 
 import type { ComponentRef } from "react";
 
-import { getOrbitPoints } from "@/astro/kepler";
+import { getElementsAt, orbitPointsOf } from "@/astro/kepler";
+import { GM_SUN_KM3_PER_DAY2, stateToElement } from "@/astro/osculating";
+import { isSmallBody } from "@/astro/smallBodies";
+import { SMALL_BODY_SAMPLERS } from "@/scene/ephemerisCache";
 import { useStore } from "@/state/store";
 
-import type { Planet } from "@/astro/elements";
+import type { Element, Planet } from "@/astro/elements";
+import type { Position } from "@/astro/kepler";
+import type { SmallBody } from "@/astro/smallBodies";
+import type { JulianDate } from "@/astro/time";
 
 const SEGMENTS = 256;
 const INITIAL_POINTS = Array.from({ length: SEGMENTS + 2 }, () => [0, 0, 0] as const);
 
+/** Scratch state (km, km/d) of a small body, reused every frame. */
+const position: Position = [0, 0, 0];
+const velocity: Position = [0, 0, 0];
+
+/**
+ * The ellipse to draw at `jd`: a planet's approximate elements, or a small body's osculating ones
+ * from its interpolated state; null until that body's ephemeris loads.
+ */
+function orbitElement(id: Planet | SmallBody, jd: JulianDate): Element | null {
+  if (!isSmallBody(id)) return getElementsAt(id, jd);
+  if (!SMALL_BODY_SAMPLERS[id](jd, position, velocity)) return null;
+
+  return stateToElement(position, velocity, GM_SUN_KM3_PER_DAY2);
+}
+
 type Props = {
-  id: Planet;
+  id: Planet | SmallBody;
 };
 
 export function OrbitLine({ id }: Props) {
@@ -27,7 +48,11 @@ export function OrbitLine({ id }: Props) {
     if (!(attr instanceof InterleavedBufferAttribute)) return;
 
     const { jd } = useStore.getState();
-    const points = getOrbitPoints(id, jd, SEGMENTS);
+    const element = orbitElement(id, jd);
+    ref.current.visible = element !== null;
+    if (!element) return;
+
+    const points = orbitPointsOf(element, SEGMENTS);
 
     const base = points[0];
     const offset = points.map<[number, number, number]>((point) => [

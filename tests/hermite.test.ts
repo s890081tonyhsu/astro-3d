@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cubicHermite } from "@/astro/hermite";
+import { cubicHermite, cubicHermiteVelocity } from "@/astro/hermite";
 
 describe("cubicHermite", () => {
   it("gives p0 at s = 0 and p1 at s = 1", () => {
@@ -62,5 +62,28 @@ describe("cubicHermite", () => {
     const r2 = cubicHermite(p[0], v[0], p[1], v[1], h, s);
 
     expect(r1).toBeCloseTo(r2);
+  });
+});
+
+describe("cubicHermiteVelocity", () => {
+  // f(t) = t³ − 2t² + 3t + 4 over t = 0 … 2, so f′(t) = 3t² − 4t + 3
+  const p = [4, 10];
+  const v = [3, 7];
+  const h = 2;
+
+  it("gives v0 at s = 0 and v1 at s = 1", () => {
+    expect(cubicHermiteVelocity(p[0], v[0], p[1], v[1], h, 0)).toBeCloseTo(v[0]);
+    expect(cubicHermiteVelocity(p[0], v[0], p[1], v[1], h, 1)).toBeCloseTo(v[1]);
+  });
+
+  it("is the derivative of the cubic cubicHermite reproduces", () => {
+    const cases = [
+      [0.25, 1.75],
+      [0.5, 2],
+      [0.75, 3.75],
+    ];
+    cases.forEach(([s, slope]) => {
+      expect(cubicHermiteVelocity(p[0], v[0], p[1], v[1], h, s)).toBeCloseTo(slope);
+    });
   });
 });

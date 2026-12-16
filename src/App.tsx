@@ -4,6 +4,7 @@ import { Leva, useControls } from "leva";
 import { useEffect } from "react";
 
 import { planets } from "@/astro/elements";
+import { smallBodies } from "@/astro/smallBodies";
 import { CameraRig } from "@/scene/CameraRig";
 import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS, MOON_MARGIN } from "@/scene/constants";
 import { DiagonalFov } from "@/scene/DiagonalFov";
@@ -83,6 +84,9 @@ export default function App() {
             <OrbitLine key={id} id={id} />
           ))}
           <SmallBodies />
+          {smallBodies.map((id) => (
+            <OrbitLine key={id} id={id} />
+          ))}
         </SolarSystemRoot>
         <CameraRig />
         {/* After CameraRig: labels follow this frame's camera */}

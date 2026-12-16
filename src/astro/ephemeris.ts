@@ -1,4 +1,4 @@
-import { cubicHermite } from "./hermite";
+import { cubicHermite, cubicHermiteVelocity } from "./hermite";
 
 import type { Position } from "./kepler";
 
@@ -106,6 +106,27 @@ export function interpolatePosition(
   const b = a + FLOATS_PER_ROW;
   for (let axis = 0; axis < 3; axis++) {
     out[axis] = cubicHermite(
+      data[a + axis],
+      data[a + 3 + axis],
+      data[b + axis],
+      data[b + 3 + axis],
+      step,
+      s,
+    );
+  }
+}
+
+/** Writes the velocity (km/d) at `location` into `out`: the derivative of interpolatePosition. */
+export function interpolateVelocity(
+  data: Float32Array,
+  { row, s }: Location,
+  step: number,
+  out: Position,
+): void {
+  const a = row * FLOATS_PER_ROW;
+  const b = a + FLOATS_PER_ROW;
+  for (let axis = 0; axis < 3; axis++) {
+    out[axis] = cubicHermiteVelocity(
       data[a + axis],
       data[a + 3 + axis],
       data[b + axis],

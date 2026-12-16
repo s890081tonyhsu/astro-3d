@@ -47,8 +47,8 @@ function getEccRad(element: Element): number {
 /** Heliocentric J2000 ecliptic coordinates (x, y, z), in au. */
 export type Position = [number, number, number];
 
-/** Orbital elements at `jd`: each J2000 value plus its century rate × T. */
-function getElementsAt(planet: Planet, jd: JulianDate): Element {
+/** A planet's orbital elements at `jd`: each J2000 value plus its century rate × T. */
+export function getElementsAt(planet: Planet, jd: JulianDate): Element {
   const element = elements[planet];
   const rate = rates[planet];
 
@@ -107,16 +107,20 @@ export function getPlanetPosition(planet: Planet, jd: JulianDate): Position {
   return getPositionAtE(element, eccRad);
 }
 
+/** One full orbit of the planet's elements at `jd`; see `orbitPointsOf`. */
+export function getOrbitPoints(planet: Planet, jd: JulianDate, segments = 256): Position[] {
+  return orbitPointsOf(getElementsAt(planet, jd), segments);
+}
+
 /**
- * One full orbit for the elements at `jd`, as `segments + 2` points.
+ * One full orbit of `element`, as `segments + 2` points.
  *
  * Points sit on a fixed grid E = i · 2π / `segments` (i = 0 … segments), so the line stays put in
- * space as the planet moves and does not slide along with it. The planet's position at E₀ is
- * inserted between its two neighbouring grid points, so the line passes through it. The last
- * grid point (E = 2π) closes the loop.
+ * space as the body moves and does not slide along with it. The body's position at E₀, from the
+ * mean longitude L, is inserted between its two neighbouring grid points, so the line passes
+ * through it. The last grid point (E = 2π) closes the loop.
  */
-export function getOrbitPoints(planet: Planet, jd: JulianDate, segments = 256): Position[] {
-  const element = getElementsAt(planet, jd);
+export function orbitPointsOf(element: Element, segments = 256): Position[] {
   const eccRad = getEccRad(element);
   const step = TWO_PI / segments;
 

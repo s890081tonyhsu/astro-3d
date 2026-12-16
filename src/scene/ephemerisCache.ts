@@ -1,4 +1,10 @@
-import { chunkRows, interpolatePosition, locate, parseHeader } from "@/astro/ephemeris";
+import {
+  chunkRows,
+  interpolatePosition,
+  interpolateVelocity,
+  locate,
+  parseHeader,
+} from "@/astro/ephemeris";
 import { moons, MOON_CENTER } from "@/astro/moons";
 import { SMALL_BODY_CENTER, smallBodies } from "@/astro/smallBodies";
 
@@ -7,8 +13,11 @@ import type { Position } from "@/astro/kepler";
 import type { Moon } from "@/astro/moons";
 import type { SmallBody } from "@/astro/smallBodies";
 
-/** Writes the position (km, from the ephemeris center) at `jd` into `out`; false until loaded. */
-export type Sampler = (jd: number, out: Position) => boolean;
+/**
+ * Writes the position (km, from the ephemeris center) at `jd` into `out`, and the velocity (km/d)
+ * into `velocity` when given; false until loaded.
+ */
+export type Sampler = (jd: number, out: Position, velocity?: Position) => boolean;
 
 const loadListeners = new Set<() => void>();
 let loads = 0;
@@ -79,7 +88,7 @@ export function createSampler(name: string, center: string): Sampler {
       .catch(report(`chunk ${chunk}`));
   }
 
-  return (jd, out) => {
+  return (jd, out, velocity) => {
     if (!header) {
       requestHeader();
       return false;
@@ -94,6 +103,7 @@ export function createSampler(name: string, center: string): Sampler {
     requestChunk(header, location.chunk - 1);
     requestChunk(header, location.chunk + 1);
     interpolatePosition(data, location, header.step, out);
+    if (velocity) interpolateVelocity(data, location, header.step, velocity);
     return true;
   };
 }

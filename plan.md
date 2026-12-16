@@ -312,7 +312,12 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 **軌道線**
 
 - 用當下的位置與速度，以太陽的 GM 算二體軌道根數（密切根數），畫一整圈橢圓，與行星一致；任何時刻都畫得出來。哈雷近日點附近受行星攝動，橢圓會隨時間些微改變。
-- 換算是標準的狀態向量轉軌道根數，以 Horizons 的 `EPHEM_TYPE='ELEMENTS'` 輸出當測試基準。重算的頻率在第 4 步決定。
+- 換算是標準的狀態向量轉軌道根數（`astro/osculating.ts` 的 `stateToElement`），輸出與 JPL 近似根數同一個形狀（a、e、I、L、ϖ、Ω），由 `kepler.ts` 的 `orbitPointsOf` 畫，和行星共用同一段程式。
+- 速度取 Hermite 內插式的導數（`cubicHermiteVelocity`），與內插的位置完全一致；另外內插速度會和位置對不上，畫出的橢圓不會正好通過光點。
+- 每幀重算，與行星的軌道線相同：三條線各 258 點，成本與行星同級。
+- GM：Horizons 對小天體紀錄（穀神星、哈雷）只用太陽的 GM，對冥王星（主要天體）用太陽加冥王星系統的 GM，兩者差 7×10⁻⁹，畫在場景裡看不出，場景一律用太陽的 GM。測試各案例用 Horizons 實際用的 GM。
+- 測試基準：`tests/fixtures/horizons-small-body-elements.json`，同一時刻（TDB）的狀態向量與 ELEMENTS 輸出：穀神星、冥王星、哈雷（2026-12-16），以及哈雷 1986-02-09 近日點（轉彎最急，I ≈ 162° 是逆行軌道）。
+- 驗證（2026-12-16，暫用標準算法實作）：四個案例 L 與 Horizons 差 < 1e-6°；場景中三條軌道線都通過光點（最近的頂點 ≤ 1e-7 AU，float32 頂點的精度），哈雷近日點 0.587 AU、遠日點 35.3 AU。
 
 ## 技術架構
 
@@ -364,7 +369,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
-            moons.ts  smallBodies.ts  ephemeris.ts
+            moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts
   state/    store.ts  shareUrl.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
@@ -380,7 +385,7 @@ public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
-            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  fixtures/
+            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。

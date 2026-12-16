@@ -28,3 +28,26 @@ export function cubicHermite(
 
   return part1 + part2 + part3 + part4;
 }
+
+/**
+ * Time derivative of `cubicHermite` with the same arguments: the interpolated velocity, in position
+ * per unit time. It matches the interpolated position exactly, which a separately interpolated
+ * velocity would not.
+ */
+export function cubicHermiteVelocity(
+  p0: number,
+  v0: number,
+  p1: number,
+  v1: number,
+  h: number,
+  s: number,
+): number {
+  const s2 = s * s;
+
+  const d00 = 6 * s2 - 6 * s;
+  const d10 = 3 * s2 - 4 * s + 1;
+  const d01 = -6 * s2 + 6 * s;
+  const d11 = 3 * s2 - 2 * s;
+
+  return (p0 * d00 + p1 * d01) / h + v0 * d10 + v1 * d11;
+}
