@@ -51,6 +51,14 @@ MVP 只做八大行星加太陽，全部在前端即時計算；需要高精度�
 - 名稱集中在 `ui/bodyNames.ts` 的 `BODY_NAME`，標籤與面板共用；名稱同時是維基百科的條目名稱。
 - 驗證（2026-12-14）：地球 λ = 82.12°、r = 0.9844 AU，與 12 月太陽視黃經約 260° 反推的約 80° 一致，r 也接近 1 月初近日點的 0.983 AU；播放時數值跟著更新。
 
+**URL 分享**
+
+- 左下角「複製分享連結」按鈕，把目前的日期、聚焦對象、比例組成網址複製到剪貼簿。網址列平常不跟著狀態變，不必在播放時節流寫入，也不留每次變動的瀏覽紀錄。
+- 格式：`?t=2026-12-16T05:32:10Z&focus=jupiter&scale=real`。時間是 UTC、到秒：埃歐每分鐘約走 1,000 km，真實比例聚焦木星時約 2.6 px，只到日的話衛星位置會差幾十萬公里。播放狀態與倍速不放，連結一律暫停開啟。
+- 開啟時在第一次渲染前讀進 store，然後從網址列拿掉查詢字串，免得之後改了狀態、網址列卻還是舊的。
+- `state/shareUrl.ts` 的 `parseShareQuery` 是邊界：每個參數各自檢查，缺少或無效的就略過、保留預設值。`t` 必須是 `formatInstant` 寫出的格式、真實存在的日期，且在 1800–2050 內；`focus`、`scale` 必須是 `FOCUS_TARGETS`、`SCALE_MODES` 之一。
+- 聚焦衛星的取景改用軌道半長軸（乘上衛星系統的 k），不用當下的距離：從連結開啟時衛星資料還沒載入，光點還在母行星上，距離是 0。
+
 **不做**：即時呼叫 Horizons（改為建置時預抓）、恆星星表與星座、VR/AR、後端伺服器。
 
 ## 資料來源與資料管線
@@ -257,7 +265,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 - 衛星與行星同屬 `Body`，標籤、Leva 的聚焦選單、資訊面板都直接包含衛星。名稱用木衛一到木衛四，與中文維基百科條目相同。
 - 衛星標籤跟著光點：衛星系統隱藏或資料還沒載入時，標籤也不顯示（`isRendered` 檢查光點與所有祖先）。光點太小不接受點擊，聚焦衛星靠標籤。
-- 聚焦衛星：衛星只是光點，所以鏡頭跟著衛星，距離取「衛星到母行星中心的距離 + 母行星半徑」，母行星留在畫面中。之後衛星換成有貼圖的球體，再改成特寫。
+- 聚焦衛星：衛星只是光點，所以鏡頭跟著衛星，距離取「衛星軌道半長軸 + 母行星半徑」，母行星留在畫面中；用半長軸而不是當下的距離，資料載入前也能正確取景（見「URL 分享」）。之後衛星換成有貼圖的球體，再改成特寫。
 - 真實比例聚焦有衛星的行星：框住最外側衛星的軌道（半長軸），地球框住月球軌道、木星框住卡利斯多，一聚焦就看得到衛星的真實距離；行星本體只剩幾個像素，用滾輪拉近。示意比例照舊框住行星本體。
 - 已知限制：木星系統接近側視時，衛星與木星的標籤會疊在一起。
 
@@ -294,6 +302,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
   <Labels /> {/* ×9 DOM 按鈕（太陽 + 八大行星），在 Canvas 外 */}
   <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
+  <ShareButton /> {/* 複製目前日期、聚焦、比例的連結 */}
   <Credits /> {/* 貼圖的 CC BY 4.0 出處 */}
 </App>
 ```
@@ -317,13 +326,13 @@ src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
             moons.ts  ephemeris.ts
-  state/    store.ts
+  state/    store.ts  shareUrl.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  ephemerisCache.ts  visibility.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
-  ui/       Labels/  Timeline/  ScaleToggle/  Credits/  InfoPanel/  bodyNames.ts
+  ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts
 .github/workflows/  deploy.yml
@@ -331,7 +340,7 @@ public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
-            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  fixtures/
+            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。

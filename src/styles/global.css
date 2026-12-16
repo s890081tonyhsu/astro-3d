@@ -31,7 +31,8 @@ body {
 
 /* Floating panels: translucent cards inset from the screen edge */
 .ui-timeline,
-.ui-scale {
+.ui-scale,
+.ui-share {
   position: fixed;
   bottom: 8px;
   z-index: 10000;
@@ -50,10 +51,16 @@ body {
   align-items: center;
 }
 
+/* Stacked above the share card: its 28px button + 2 × 6px padding + 2 × 1px border + 8px gap */
 .ui-scale {
+  bottom: 58px;
   left: 8px;
   flex-direction: column;
   align-items: flex-start;
+}
+
+.ui-share {
+  left: 8px;
 }
 
 .ui-scale p {
@@ -69,6 +76,7 @@ body {
 
 .ui-timeline button,
 .ui-scale button,
+.ui-share button,
 .ui-timeline input {
   height: 28px;
   border: 1px solid rgb(255 255 255 / 12%);
@@ -83,7 +91,8 @@ body {
 }
 
 .ui-timeline button,
-.ui-scale button {
+.ui-scale button,
+.ui-share button {
   padding: 0 10px;
   cursor: pointer;
 }
@@ -93,7 +102,8 @@ body {
 }
 
 .ui-timeline button:hover,
-.ui-scale button:hover {
+.ui-scale button:hover,
+.ui-share button:hover {
   border-color: rgb(255 255 255 / 25%);
   background: rgb(255 255 255 / 14%);
 }
@@ -106,7 +116,8 @@ body {
 }
 
 .ui-timeline :focus-visible,
-.ui-scale :focus-visible {
+.ui-scale :focus-visible,
+.ui-share :focus-visible {
   outline: 2px solid #93b4fb;
   outline-offset: 2px;
 }

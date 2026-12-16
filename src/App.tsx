@@ -3,7 +3,6 @@ import { Canvas } from "@react-three/fiber";
 import { Leva, useControls } from "leva";
 import { useEffect } from "react";
 
-import { bodies } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { CameraRig } from "@/scene/CameraRig";
 import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS, MOON_MARGIN } from "@/scene/constants";
@@ -14,11 +13,12 @@ import { Planet } from "@/scene/Planet";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
-import { useStore } from "@/state/store";
+import { FOCUS_TARGETS, useStore } from "@/state/store";
 import { Credits } from "@/ui/Credits";
 import { InfoPanel } from "@/ui/InfoPanel";
 import { Labels } from "@/ui/Labels";
 import { ScaleToggle } from "@/ui/ScaleToggle";
+import { ShareButton } from "@/ui/ShareButton";
 import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
@@ -29,7 +29,7 @@ export default function App() {
   const [{ fov, logDepth, planetScale, sunScale, moonMargin }, setControls] = useControls(() => ({
     focus: {
       value: useStore.getState().focus,
-      options: ["overview", ...bodies] as FocusTarget[],
+      options: FOCUS_TARGETS,
       label: "聚焦",
       onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
     },
@@ -93,6 +93,7 @@ export default function App() {
       <InfoPanel className="ui-info" />
       <Timeline className="ui-timeline" />
       <ScaleToggle className="ui-scale" />
+      <ShareButton className="ui-share" />
       <Credits className="ui-credits" />
     </>
   );

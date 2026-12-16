@@ -71,23 +71,24 @@ type Framing = {
   surface: number;
 };
 
-const scratchA = new Vector3();
-const scratchB = new Vector3();
+const scratch = new Vector3();
 
 /**
  * The Sun or a planet frames its own sphere, except that in the true scale a planet with moons
  * frames its outermost moon's orbit, so the moons start on screen. A moon is only a point: it
- * frames its distance to the planet plus the planet's radius, keeping the planet in view.
+ * frames its orbit's semi-major axis plus the planet's radius, keeping the planet in view. The
+ * semi-major axis, not the current separation: a focus from a shared link begins before the
+ * moon's data loads, when the point still sits on the planet.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
   if (isMoon(focus)) {
     const planet = scene.getObjectByName(MOON_PARENT[focus]);
     if (!(planet instanceof Mesh)) return { radius: 0, surface: 0 };
 
-    const separation = object
-      .getWorldPosition(scratchA)
-      .distanceTo(planet.getWorldPosition(scratchB));
-    return { radius: separation + worldRadius(planet), surface: 0 };
+    // The moon system's scale k, the only scale above the moon's point.
+    const k = object.parent?.getWorldScale(scratch).x ?? 1;
+    const orbit = kmToWorld(MOON_SEMI_MAJOR_KM[focus]) * k;
+    return { radius: orbit + worldRadius(planet), surface: 0 };
   }
 
   const surface = object instanceof Mesh ? worldRadius(object) : 0;

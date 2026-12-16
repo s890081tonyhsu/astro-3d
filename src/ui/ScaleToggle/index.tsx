@@ -1,8 +1,6 @@
-import { useStore } from "@/state/store";
+import { SCALE_MODES, useStore } from "@/state/store";
 
 import type { ScaleMode } from "@/state/store";
-
-const SCALE_MODES = ["illustrative", "real"] as const satisfies readonly ScaleMode[];
 
 const SCALE_NAME: Record<ScaleMode, string> = {
   illustrative: "示意比例",

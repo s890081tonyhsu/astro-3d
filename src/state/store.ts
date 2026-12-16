@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { bodies } from "@/astro/bodies";
 import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { assertJulianDate, dateToJd } from "@/astro/time";
 
@@ -8,8 +9,12 @@ import type { JulianDate } from "@/astro/time";
 
 export type FocusTarget = Body | "overview";
 
+export const FOCUS_TARGETS: readonly FocusTarget[] = ["overview", ...bodies];
+
 /** "illustrative" enlarges bodies so they show from afar; "real" draws them at true size. */
 export type ScaleMode = "illustrative" | "real";
+
+export const SCALE_MODES = ["illustrative", "real"] as const satisfies readonly ScaleMode[];
 
 type State = {
   jd: JulianDate;
