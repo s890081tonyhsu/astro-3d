@@ -1,13 +1,15 @@
 import { planets } from "./elements";
 import { moons } from "./moons";
+import { smallBodies } from "./smallBodies";
 
 import type { Planet } from "./elements";
 import type { Moon } from "./moons";
+import type { SmallBody } from "./smallBodies";
 
-/** Every body the scene draws: the Sun, the planets outward, then the moons. */
-export type Body = "sun" | Planet | Moon;
+/** Every body the scene draws: the Sun, the planets outward, the moons, then the small bodies. */
+export type Body = "sun" | Planet | Moon | SmallBody;
 
-export const bodies: readonly Body[] = ["sun", ...planets, ...moons];
+export const bodies: readonly Body[] = ["sun", ...planets, ...moons, ...smallBodies];
 
 // Mean radii (km), NASA Planetary Fact Sheet
 export const SUN_RADIUS_KM = 695_700;

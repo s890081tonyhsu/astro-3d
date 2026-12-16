@@ -304,7 +304,9 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 **顯示與聚焦**
 
 - 小天體與行星一樣，全景與兩種比例都顯示，標籤也一直在；光點 4 px，與衛星相同。名稱用冥王星、穀神星、哈雷彗星，與中文維基百科條目相同。
-- 聚焦：光點沒有球體可框，比照衛星「母行星留在畫面中」，把太陽當母體，取景半徑是到太陽的距離。一聚焦就看得出它在太陽系的哪裡，再用滾輪拉近。冥王星約 35 AU，接近全景的尺度。
+- 聚焦：光點沒有球體可框，比照衛星「母行星留在畫面中」，把太陽當母體，取景半徑是「到太陽的距離 + 太陽半徑」。一聚焦就看得出它在太陽系的哪裡，再用滾輪拉近。冥王星約 35 AU，接近全景的尺度。
+- 到太陽的距離沒有固定值可代替（哈雷 0.59–35 AU），而從分享連結開啟時資料還沒載入、光點還在太陽上，所以飛行途中每幀重算取景，資料一到就改飛向正確的距離。資料比飛行（約 1 秒）還晚到時，鏡頭會停在太陽的取景，之後跟著光點移過去，距離不再調整。
+- 驗證（2026-12-16）：1986-02-09 的哈雷 r = 0.5872 AU、λ 307.47°、β 16.60°，2026-12-16 的冥王星 r = 35.6631 AU、穀神星 r = 2.6188 AU，λ、β、r 都與 Horizons 到顯示的位數一致。從連結直接聚焦哈雷、冥王星（真實比例）、穀神星，光點在畫面中央、太陽在畫面內。
 - 資訊面板的座標直接是資料本身（日心），不像衛星要加上母行星位置，沒有近似根數的誤差。
 
 **軌道線**
@@ -329,13 +331,14 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
       <Sun /> {/* 依 IAU 極軸傾斜與自轉 */}
       <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星換材質、掛環 */}
       <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
+      <SmallBodies /> {/* 穀神星、哈雷、冥王星的光點，日心位置來自星曆 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
     <StatsGl /> {/* 效能面板，只在開發版 */}
   </Canvas>
-  <Labels /> {/* ×9 DOM 按鈕（太陽 + 八大行星），在 Canvas 外 */}
+  <Labels /> {/* 每個天體一個 DOM 按鈕（`bodies`），在 Canvas 外 */}
   <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結 */}
   <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
   <ShareButton /> {/* 複製目前日期、聚焦、比例的連結 */}
@@ -361,12 +364,13 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
-            moons.ts  ephemeris.ts
+            moons.ts  smallBodies.ts  ephemeris.ts
   state/    store.ts  shareUrl.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
-            units.ts  systemScale.ts  MoonSystem.tsx  ephemerisCache.ts  visibility.ts
+            units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
+            visibility.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css

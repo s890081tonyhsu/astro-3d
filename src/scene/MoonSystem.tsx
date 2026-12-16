@@ -1,18 +1,17 @@
-import { PointMaterial } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 
 import type { RefObject } from "react";
 import type { Mesh, Object3D } from "three";
 
 import { MOONS_OF, PLANET_MOON_MASS_RATIO } from "@/astro/moons";
+import { BodyPoint } from "@/scene/BodyPoint";
 import { MOON_SAMPLERS } from "@/scene/ephemerisCache";
 import { useStore } from "@/state/store";
 
 import type { Planet } from "@/astro/elements";
 import type { Position } from "@/astro/kepler";
 
-import { MOON_POINT_DIAMETER } from "./constants";
 import { kmToWorld } from "./units";
 
 /** Scratch position (km), reused every frame. */
@@ -34,7 +33,6 @@ type Props = {
 export function MoonSystem({ planet, scale, visible, body }: Props) {
   const ids = MOONS_OF[planet];
   const points = useRef<(Object3D | null)[]>([]);
-  const dpr = useThree((state) => state.viewport.dpr);
 
   useFrame(() => {
     const { jd } = useStore.getState();
@@ -62,23 +60,13 @@ export function MoonSystem({ planet, scale, visible, body }: Props) {
   return (
     <group scale={scale} visible={visible}>
       {ids.map((id, index) => (
-        <points
+        <BodyPoint
           key={id}
           name={id}
           ref={(point) => {
             points.current[index] = point;
           }}
-        >
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[new Float32Array(3), 3]} />
-          </bufferGeometry>
-          <PointMaterial
-            size={MOON_POINT_DIAMETER * dpr}
-            sizeAttenuation={false}
-            color="#d0d0d0"
-            transparent
-          />
-        </points>
+        />
       ))}
     </group>
   );

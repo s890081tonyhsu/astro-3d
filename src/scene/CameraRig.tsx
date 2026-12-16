@@ -7,6 +7,7 @@ import type { Object3D } from "three";
 
 import { elements } from "@/astro/elements";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
+import { isSmallBody } from "@/astro/smallBodies";
 import { focusDistance } from "@/scene/lens";
 import { kmToWorld } from "@/scene/units";
 import { useStore } from "@/state/store";
@@ -78,9 +79,20 @@ const scratch = new Vector3();
  * frames its outermost moon's orbit, so the moons start on screen. A moon is only a point: it
  * frames its orbit's semi-major axis plus the planet's radius, keeping the planet in view. The
  * semi-major axis, not the current separation: a focus from a shared link begins before the
- * moon's data loads, when the point still sits on the planet.
+ * moon's data loads, when the point still sits on the planet. A small body frames its distance to
+ * the Sun plus the Sun's radius, keeping the Sun in view; that distance has no constant stand-in
+ * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
+  if (isSmallBody(focus)) {
+    const sun = scene.getObjectByName("sun");
+    if (!(sun instanceof Mesh)) return { radius: 0, surface: 0 };
+
+    // The Sun sits at the world origin.
+    const distance = object.getWorldPosition(scratch).length();
+    return { radius: distance + worldRadius(sun), surface: 0 };
+  }
+
   if (isMoon(focus)) {
     const planet = scene.getObjectByName(MOON_PARENT[focus]);
     if (!(planet instanceof Mesh)) return { radius: 0, surface: 0 };
@@ -140,9 +152,17 @@ function beginFocus(
   controls.enabled = false;
   setTruck(controls, false);
 
-  const endDistance = focusDistance(radius, camera.fov, camera.aspect, FOCUS_FILL);
-  const flight = startFlight(controls, object.getWorldPosition(new Vector3()), endDistance);
+  const flight = startFlight(
+    controls,
+    object.getWorldPosition(new Vector3()),
+    endDistance(camera, radius),
+  );
   return { flight, surface };
+}
+
+/** Camera distance at which `radius` spans FOCUS_FILL of the view. */
+function endDistance(camera: PerspectiveCamera, radius: number): number {
+  return focusDistance(radius, camera.fov, camera.aspect, FOCUS_FILL);
 }
 
 /** Camera position that frames OVERVIEW_RADIUS around the Sun. */
@@ -251,7 +271,7 @@ export function CameraRig() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const c = controls.current;
     if (!c || !target.current) return;
 
@@ -260,6 +280,14 @@ export function CameraRig() {
     const lookAtPos = new Vector3();
 
     if (flight.current) {
+      // A small body's data can arrive mid-flight and move its point off the Sun, so aim at the
+      // framing as it is now; for every other body it is constant.
+      const { focus: current, scale: mode } = useStore.getState();
+      if (current !== "overview" && state.camera instanceof PerspectiveCamera) {
+        const { radius } = framing(scene, current, target.current, mode);
+        flight.current.logDistanceEnd = Math.log(endDistance(state.camera, radius));
+      }
+
       const arrived = stepFlight(flight.current, delta);
       const { direction, logDistance, lookOffset } = flight.current;
 

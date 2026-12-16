@@ -1,11 +1,13 @@
 import { chunkRows, interpolatePosition, locate, parseHeader } from "@/astro/ephemeris";
 import { moons, MOON_CENTER } from "@/astro/moons";
+import { SMALL_BODY_CENTER, smallBodies } from "@/astro/smallBodies";
 
 import type { EphemerisHeader } from "@/astro/ephemeris";
 import type { Position } from "@/astro/kepler";
 import type { Moon } from "@/astro/moons";
+import type { SmallBody } from "@/astro/smallBodies";
 
-/** Writes the position (km, from the system barycenter) at `jd` into `out`; false until loaded. */
+/** Writes the position (km, from the ephemeris center) at `jd` into `out`; false until loaded. */
 export type Sampler = (jd: number, out: Position) => boolean;
 
 const loadListeners = new Set<() => void>();
@@ -100,3 +102,8 @@ export function createSampler(name: string, center: string): Sampler {
 export const MOON_SAMPLERS = Object.fromEntries(
   moons.map((moon) => [moon, createSampler(moon, MOON_CENTER[moon])]),
 ) as Record<Moon, Sampler>;
+
+/** One heliocentric sampler per small body, shared by the scene and the info panel. */
+export const SMALL_BODY_SAMPLERS = Object.fromEntries(
+  smallBodies.map((body) => [body, createSampler(body, SMALL_BODY_CENTER)]),
+) as Record<SmallBody, Sampler>;
