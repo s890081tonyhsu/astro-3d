@@ -198,7 +198,7 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 3. `scripts/fetch-ephemeris.ts`：抓月球資料，寫成 `public/ephemeris/moon.json` 與 `public/ephemeris/moon/*.bin`。解析與切檔是 `scripts/horizonsVectors.ts` 的純函式，有單元測試。資料提交進 repo：部署不依賴 Horizons 是否正常，伽利略衛星做完約 33 MB，只增加一次。
 4. 場景：行星改成 group 包 mesh 與衛星系統，月球光點掛上去，地球移回真實中心。
 5. 伽利略衛星。
-6. 衛星的標籤、聚焦與資訊面板。待決：真實比例聚焦地球時，月球（約 60 R⊕）在畫面外，要拉遠 16–31 倍才會出現，且沒有線索指出方向。這一步決定要讓真實比例聚焦時框住整個衛星系統，還是在畫面邊緣加指向箭頭。
+6. 衛星的標籤、聚焦與資訊面板（見下方「聚焦與標籤」）。
 
 **示意比例下的衛星系統**
 
@@ -211,14 +211,14 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - k 讓最內側的衛星落在放大後行星半徑的 1.5 倍：k = 1.5 × radiusScale × R / a_最內側。1.5 是呈現用的參數，不是科學計算，放進 Leva 與「行星放大」一起調。真實比例下 k = 1。
 - 以預設的 ×1000 估算：地球系統 k ≈ 25，月球離地球 1.5 個放大後半徑（0.064 AU）；木星系統 k ≈ 249，埃歐在 1.5 個放大後半徑，卡利斯多在 6.7 個（3.13 AU）。
 - 卡利斯多會延伸到離木星 3 AU，全景時會蓋過其他行星的軌道。示意比例下只有聚焦中的行星顯示衛星系統。
-- 兩種比例都只有聚焦中的行星顯示衛星系統。真實比例聚焦地球後拉遠，月球會出現在真實距離（60 R⊕）；全景照舊，真實比例仍不套用最小畫面尺寸。
+- 兩種比例都只在聚焦行星或它的衛星時顯示該衛星系統。全景照舊，真實比例仍不套用最小畫面尺寸。
 
 **中心與座標**
 
 - 母行星的位置來自 JPL 近似根數，描述的是系統質心：地球是地月質心（EMB），木星是木星系統質心。衛星以同一個質心為中心抓（`CENTER='500@3'`、`'500@5'`），掛在行星 group 底下時才對得上。
 - 地球本體不在 EMB 上，月球的質量讓兩者相距約 4,670 km（0.73 R⊕），真實比例聚焦地球時看得出來。地球相對 EMB 的位置是 −r☾ / EMRAT，r☾ 是月球相對 EMB 的向量，EMRAT 是地月質量比，取 JPL 星曆的公布值 81.30056907。這個式子只用質心定義，不另外做物理近似。
 - 木星本體與系統質心的距離是衛星質量造成的。實測（Horizons，2026 全年每日一筆）最大 219 km，約木星半徑的 0.3%，直接把木星畫在質心上。
-- 資訊面板的日心座標仍是質心的位置（地球顯示 EMB），面板加註「質心」或改用本體位置，到做衛星面板時再定。
+- 資訊面板的行星座標維持系統質心：地球本體與 EMB 差約 0.00003 AU，小於顯示的位數。衛星的日心座標是母行星質心加上衛星位移，所以帶著母行星近似根數的誤差：2026-12 木星質心的 r 與 Horizons 差 0.0021 AU，木衛一同樣差 0.0021 AU，木衛一相對木星的位移本身與 Horizons 一致。場景中衛星掛在母行星底下，不受這個誤差影響。
 
 **時間**
 
@@ -252,6 +252,14 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
   - 按十年切檔，依目前 JD 載入所在與相鄰的檔案：埃歐每十年約 0.7 MB。
   - 範圍維持 1800–2050，和時間軸一致。
 - 檔案在需要顯示時才 `fetch`（路徑走 `BASE_URL`），不打包進 JS。讀進來後在邊界檢查格式（id、中心、時間類型、起點、步長、筆數），之後的程式信任型別。等距取樣，索引用 floor((jd − start) / step) 直接算，不用二分搜尋。
+
+**聚焦與標籤**
+
+- 衛星與行星同屬 `Body`，標籤、Leva 的聚焦選單、資訊面板都直接包含衛星。名稱用木衛一到木衛四，與中文維基百科條目相同。
+- 衛星標籤跟著光點：衛星系統隱藏或資料還沒載入時，標籤也不顯示（`isRendered` 檢查光點與所有祖先）。光點太小不接受點擊，聚焦衛星靠標籤。
+- 聚焦衛星：衛星只是光點，所以鏡頭跟著衛星，距離取「衛星到母行星中心的距離 + 母行星半徑」，母行星留在畫面中。之後衛星換成有貼圖的球體，再改成特寫。
+- 真實比例聚焦有衛星的行星：框住最外側衛星的軌道（半長軸），地球框住月球軌道、木星框住卡利斯多，一聚焦就看得到衛星的真實距離；行星本體只剩幾個像素，用滾輪拉近。示意比例照舊框住行星本體。
+- 已知限制：木星系統接近側視時，衛星與木星的標籤會疊在一起。
 
 **場景結構**
 
@@ -313,7 +321,7 @@ src/
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
-            units.ts  systemScale.ts  MoonSystem.tsx  ephemerisCache.ts
+            units.ts  systemScale.ts  MoonSystem.tsx  ephemerisCache.ts  visibility.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
@@ -323,7 +331,7 @@ public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
-            ephemeris.test.ts  systemScale.test.ts  fixtures/
+            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。

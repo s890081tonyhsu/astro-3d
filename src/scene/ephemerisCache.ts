@@ -1,10 +1,31 @@
 import { chunkRows, interpolatePosition, locate, parseHeader } from "@/astro/ephemeris";
+import { moons, MOON_CENTER } from "@/astro/moons";
 
 import type { EphemerisHeader } from "@/astro/ephemeris";
 import type { Position } from "@/astro/kepler";
+import type { Moon } from "@/astro/moons";
 
 /** Writes the position (km, from the system barycenter) at `jd` into `out`; false until loaded. */
 export type Sampler = (jd: number, out: Position) => boolean;
+
+const loadListeners = new Set<() => void>();
+let loads = 0;
+
+/** Number of ephemeris files loaded so far; changes whenever one arrives. */
+export function loadCount(): number {
+  return loads;
+}
+
+/** Calls `listener` after each ephemeris file loads; for UI outside the render loop. */
+export function subscribeLoads(listener: () => void): () => void {
+  loadListeners.add(listener);
+  return () => loadListeners.delete(listener);
+}
+
+function notifyLoad() {
+  loads++;
+  for (const listener of loadListeners) listener();
+}
 
 /**
  * Loads `public/ephemeris/<name>.json` on the first call, then each chunk file as time reaches it,
@@ -34,6 +55,7 @@ export function createSampler(name: string, center: string): Sampler {
       .then((response) => response.json())
       .then((json: unknown) => {
         header = parseHeader(json, center);
+        notifyLoad();
       })
       .catch(report("header"));
   }
@@ -50,6 +72,7 @@ export function createSampler(name: string, center: string): Sampler {
           throw new Error(`${data.length} floats, expected ${expected}`);
         }
         chunks.set(chunk, data);
+        notifyLoad();
       })
       .catch(report(`chunk ${chunk}`));
   }
@@ -72,3 +95,8 @@ export function createSampler(name: string, center: string): Sampler {
     return true;
   };
 }
+
+/** One sampler per moon, shared by the scene and the info panel; each loads nothing until used. */
+export const MOON_SAMPLERS = Object.fromEntries(
+  moons.map((moon) => [moon, createSampler(moon, MOON_CENTER[moon])]),
+) as Record<Moon, Sampler>;

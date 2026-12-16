@@ -9,7 +9,7 @@ import type { Group, Mesh, Quaternion } from "three";
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
-import { MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
+import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { rotationAngle } from "@/astro/poles";
 import { minPixelScale } from "@/scene/lens";
 import { MoonSystem } from "@/scene/MoonSystem";
@@ -68,7 +68,10 @@ export function Planet({ id, radiusScale, minPixelRadius, moonMargin }: Props) {
   const moons = MOONS_OF[id];
   const innermostKm = Math.min(...moons.map((moon) => MOON_SEMI_MAJOR_KM[moon]));
   const moonScale = systemScale(radiusScale, PLANET_RADIUS_KM[id], innermostKm, moonMargin);
-  const focused = useStore((state) => state.focus === id);
+  // The moon system shows while the planet or one of its moons is focused.
+  const showMoons = useStore(
+    ({ focus }) => focus === id || (isMoon(focus) && MOON_PARENT[focus] === id),
+  );
 
   // The group sits on the system barycenter; the mesh carries spin, size, and any offset from it.
   const place = (planetId: PlanetId) => {
@@ -115,7 +118,7 @@ export function Planet({ id, radiusScale, minPixelRadius, moonMargin }: Props) {
         {id === "saturn" && <SaturnRing radiusScale={radiusScale} />}
       </mesh>
       {moons.length > 0 && (
-        <MoonSystem planet={id} scale={moonScale} visible={focused} body={ref} />
+        <MoonSystem planet={id} scale={moonScale} visible={showMoons} body={ref} />
       )}
     </group>
   );

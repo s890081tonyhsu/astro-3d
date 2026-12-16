@@ -11,6 +11,11 @@ export const BODY_NAME: Record<Body, string> = {
   saturn: "土星",
   uranus: "天王星",
   neptune: "海王星",
+  moon: "月球",
+  io: "木衛一",
+  europa: "木衛二",
+  ganymede: "木衛三",
+  callisto: "木衛四",
 };
 
 /** Traditional Chinese Wikipedia article; each display name is also its article title. */

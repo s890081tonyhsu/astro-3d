@@ -42,6 +42,11 @@ export const MOON_SEMI_MAJOR_KM: Record<Moon, number> = {
  */
 export const PLANET_MOON_MASS_RATIO: Partial<Record<Moon, number>> = { moon: 81.30056907 };
 
+/** Narrows a body id to a moon. */
+export function isMoon(body: string): body is Moon {
+  return (moons as readonly string[]).includes(body);
+}
+
 export const MOONS_OF = Object.fromEntries(
   planets.map((planet) => [planet, moons.filter((moon) => MOON_PARENT[moon] === planet)]),
 ) as Record<Planet, Moon[]>;

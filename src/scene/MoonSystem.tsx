@@ -5,22 +5,15 @@ import { useRef } from "react";
 import type { RefObject } from "react";
 import type { Mesh, Object3D } from "three";
 
-import { moons, MOON_CENTER, MOONS_OF, PLANET_MOON_MASS_RATIO } from "@/astro/moons";
-import { createSampler } from "@/scene/ephemerisCache";
+import { MOONS_OF, PLANET_MOON_MASS_RATIO } from "@/astro/moons";
+import { MOON_SAMPLERS } from "@/scene/ephemerisCache";
 import { useStore } from "@/state/store";
 
 import type { Planet } from "@/astro/elements";
 import type { Position } from "@/astro/kepler";
-import type { Moon } from "@/astro/moons";
-import type { Sampler } from "@/scene/ephemerisCache";
 
 import { MOON_POINT_DIAMETER } from "./constants";
 import { kmToWorld } from "./units";
-
-/** Created up front, but each loads nothing until first sampled. */
-const SAMPLERS = Object.fromEntries(
-  moons.map((moon) => [moon, createSampler(moon, MOON_CENTER[moon])]),
-) as Record<Moon, Sampler>;
 
 /** Scratch position (km), reused every frame. */
 const offset: Position = [0, 0, 0];
@@ -46,7 +39,7 @@ export function MoonSystem({ planet, scale, visible, body }: Props) {
   useFrame(() => {
     const { jd } = useStore.getState();
     for (const [index, id] of ids.entries()) {
-      const loaded = SAMPLERS[id](jd, offset);
+      const loaded = MOON_SAMPLERS[id](jd, offset);
       const x = kmToWorld(offset[0]);
       const y = kmToWorld(offset[1]);
       const z = kmToWorld(offset[2]);

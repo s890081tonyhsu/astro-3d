@@ -3,9 +3,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, Mesh, PerspectiveCamera, Vector3 } from "three";
 
+import type { Object3D } from "three";
+
 import { elements } from "@/astro/elements";
+import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { focusDistance } from "@/scene/lens";
+import { kmToWorld } from "@/scene/units";
 import { useStore } from "@/state/store";
+
+import type { Body } from "@/astro/bodies";
+import type { ScaleMode } from "@/state/store";
 
 const { ACTION } = CameraControlsImpl;
 
@@ -56,6 +63,41 @@ function worldRadius(mesh: Mesh): number {
   return geometry.boundingSphere?.radius ?? 0;
 }
 
+/** What a fly-in frames, and how close the wheel may then come. */
+type Framing = {
+  /** World radius that ends up spanning FOCUS_FILL of the view. */
+  radius: number;
+  /** Radius of the body's own sphere; 0 for a moon's point. Floors and slows the wheel. */
+  surface: number;
+};
+
+const scratchA = new Vector3();
+const scratchB = new Vector3();
+
+/**
+ * The Sun or a planet frames its own sphere, except that in the true scale a planet with moons
+ * frames its outermost moon's orbit, so the moons start on screen. A moon is only a point: it
+ * frames its distance to the planet plus the planet's radius, keeping the planet in view.
+ */
+function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
+  if (isMoon(focus)) {
+    const planet = scene.getObjectByName(MOON_PARENT[focus]);
+    if (!(planet instanceof Mesh)) return { radius: 0, surface: 0 };
+
+    const separation = object
+      .getWorldPosition(scratchA)
+      .distanceTo(planet.getWorldPosition(scratchB));
+    return { radius: separation + worldRadius(planet), surface: 0 };
+  }
+
+  const surface = object instanceof Mesh ? worldRadius(object) : 0;
+  const moons = focus === "sun" ? [] : MOONS_OF[focus];
+  if (scale !== "real" || moons.length === 0) return { radius: surface, surface };
+
+  const outermost = Math.max(...moons.map((moon) => MOON_SEMI_MAJOR_KM[moon]));
+  return { radius: Math.max(kmToWorld(outermost), surface), surface };
+}
+
 /** Truck (pan) would fight the per-frame follow, so it is off while a planet is focused. */
 function setTruck(controls: CameraControlsImpl, on: boolean) {
   controls.mouseButtons.right = on ? ACTION.TRUCK : ACTION.NONE;
@@ -79,6 +121,27 @@ function startFlight(controls: CameraControlsImpl, planet: Vector3, endDistance:
     logDistanceEnd,
     lookOffset,
   };
+}
+
+/**
+ * Locks the controls for a fly-in to `object` and returns its starting state, plus the surface
+ * radius the follow uses once it arrives.
+ */
+function beginFocus(
+  controls: CameraControlsImpl,
+  camera: PerspectiveCamera,
+  scene: Object3D,
+  focus: Body,
+  object: Object3D,
+): { flight: Flight; surface: number } {
+  const { radius, surface } = framing(scene, focus, object, useStore.getState().scale);
+  controls.minDistance = Math.max(surface * MIN_DISTANCE_RADII, Number.EPSILON);
+  controls.enabled = false;
+  setTruck(controls, false);
+
+  const endDistance = focusDistance(radius, camera.fov, camera.aspect, FOCUS_FILL);
+  const flight = startFlight(controls, object.getWorldPosition(new Vector3()), endDistance);
+  return { flight, surface };
 }
 
 /** Camera position that frames OVERVIEW_RADIUS around the Sun. */
@@ -120,7 +183,9 @@ function stepFlight(flight: Flight, delta: number): boolean {
 
 export function CameraRig() {
   const controls = useRef<CameraControls>(null);
-  const target = useRef<Mesh | null>(null);
+  const target = useRef<Object3D | null>(null);
+  /** The focused body's sphere radius (0 for a moon), for the wheel's slowdown near it. */
+  const surface = useRef(0);
   const flight = useRef<Flight | null>(null);
   // The first overview is set without a transition, so the page opens already framed.
   const hasFramed = useRef(false);
@@ -150,43 +215,31 @@ export function CameraRig() {
     }
 
     const object = scene.getObjectByName(focus);
-    if (!(object instanceof Mesh)) return;
+    if (!object) return;
 
     // After a Canvas remount this runs before the first render, when the parent's rotation
     // is not in matrixWorld yet.
     object.updateWorldMatrix(true, false);
     target.current = object;
-
-    const targetRadius = worldRadius(object);
-    c.minDistance = targetRadius * MIN_DISTANCE_RADII;
-
     if (!(camera instanceof PerspectiveCamera)) return;
 
-    const endDistance = focusDistance(targetRadius, camera.fov, camera.aspect, FOCUS_FILL);
-    flight.current = startFlight(c, object.getWorldPosition(new Vector3()), endDistance);
-    c.enabled = false;
-    setTruck(c, false);
+    const begun = beginFocus(c, camera, scene, focus, object);
+    flight.current = begun.flight;
+    surface.current = begun.surface;
   }, [focus, scene, camera]);
 
-  // A scale switch resizes the focused planet by about 1000×, so fly again to the new focus
-  // distance. Separate from the focus effect: in overview a switch must not reset the camera.
+  // A scale switch resizes the focused body by about 1000× and changes what it frames, so fly
+  // again. Separate from the focus effect: in overview a switch must not reset the camera.
   useEffect(() => {
     const c = controls.current;
-    if (!c) return;
-
     const t = target.current;
-    if (!t) return;
+    const { focus: current } = useStore.getState();
+    if (!c || !t || current === "overview" || !(camera instanceof PerspectiveCamera)) return;
 
-    const targetRadius = worldRadius(t);
-    c.minDistance = targetRadius * MIN_DISTANCE_RADII;
-
-    if (!(camera instanceof PerspectiveCamera)) return;
-
-    const endDistance = focusDistance(targetRadius, camera.fov, camera.aspect, FOCUS_FILL);
-    flight.current = startFlight(c, t.getWorldPosition(new Vector3()), endDistance);
-    c.enabled = false;
-    setTruck(c, false);
-  }, [scale, camera]);
+    const begun = beginFocus(c, camera, scene, current, t);
+    flight.current = begun.flight;
+    surface.current = begun.surface;
+  }, [scale, scene, camera]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -224,8 +277,7 @@ export function CameraRig() {
       // A wheel step scales the distance d by 0.95^(−delta · dollySpeed). With
       // dollySpeed = (d − R) / d it scales the altitude d − R instead, so the camera
       // slows toward the surface.
-      const targetRadius = worldRadius(target.current);
-      c.dollySpeed = (c.distance - targetRadius) / c.distance;
+      c.dollySpeed = (c.distance - surface.current) / c.distance;
     }
 
     // drei calls controls.update at priority −1, before the planets move this frame. Apply the

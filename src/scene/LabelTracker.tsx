@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 
 import { MIN_PIXEL_RADIUS } from "@/scene/constants";
+import { isRendered } from "@/scene/visibility";
 import { labelElements } from "@/ui/Labels/elements";
 
 /** Scratch vector, reused every frame. */
@@ -25,11 +26,12 @@ export function LabelTracker() {
     camera.updateMatrixWorld();
 
     for (const [id, element] of labelElements) {
-      const planet = scene.getObjectByName(id);
-      if (!planet) continue;
+      const body = scene.getObjectByName(id);
+      if (!body) continue;
 
-      planet.getWorldPosition(projected).project(camera);
-      if (projected.z > 1) {
+      body.getWorldPosition(projected).project(camera);
+      // A moon's label follows its point: hidden with its system, or before its data loads.
+      if (!isRendered(body) || projected.z > 1) {
         element.style.visibility = "hidden";
         continue;
       }
