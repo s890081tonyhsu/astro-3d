@@ -349,9 +349,26 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 
 - 直接畫日心位置的話，真實比例聚焦土星時 Voyager 會從約 160 萬 km 外經過。
 - 做法：飛掠前後各 30 天，另抓探測器相對行星系統質心的資料，畫在「近似行星 + 相對位移」上，與衛星相同。發射也一樣：近似地月質心差 6,000–11,000 km，而探測器一開始離地月質心只有 8,000–12,000 km，所以發射後 30 天相對地月質心（`500@3`）。
-- 時段內外平滑過渡：顯示位置 = (1 − w) × 日心位置 + w × (近似行星 + 相對位移)。離最近點 10 天內 w = 1，10–30 天之間降到 0（發射段是發射後 10–30 天）。近似行星誤差最大約 165 萬 km，分 20 天補齊，約是探測器速度（每天 130 萬 km 以上）的 6%。離最近點 10 天時，探測器已在 900 萬–1,700 萬 km 外。
+- 時段內外平滑過渡：顯示位置 = (1 − w) × 日心位置 + w × (近似行星 + 相對位移)。離最近點 10 天內 w = 1，10–29 天之間線性降到 0（發射段是發射後 10–29 天）。停在第 29 天而不是 30 天：`alignRange` 會把抓取的時段往內削掉最多一個粗步長（6 小時），權重必須在資料內歸零。近似行星誤差最大約 165 萬 km，分 20 天補齊，約是探測器速度（每天 130 萬 km 以上）的 6%。離最近點 10 天時，探測器已在 900 萬–1,700 萬 km 外。
 - 冥王星不需要：場景的冥王星本身是 Horizons 資料，沒有近似誤差。
-- 待定（步驟 3）：示意比例下行星放大約 1000 倍，飛掠的路徑會穿過放大的行星。衛星的倍率 k 不適用，因為探測器的距離沒有上限：10 天後的 1,000 萬 km 乘上 k 會變成十幾 AU。
+- 示意比例下行星放大約 1000 倍，飛掠的路徑會穿過放大的行星。衛星的倍率 k 不適用，因為探測器的距離沒有上限：10 天後的 1,000 萬 km 乘上 k 會變成十幾 AU。做法見下方「場景」。
+
+**場景（步驟 3）**
+
+- 取樣：`scene/probePosition.ts` 的 `sampleProbe` 依權重混合巡航段（日心）與「近似行星 + 相對位移」，相對位移在細層涵蓋的時間取細層，其餘取粗層。權重為 0 的樣本不讀，所以發射後到巡航資料開始前（最多 5 天）仍有位置。需要的樣本缺少就隱藏：發射前、資料結束後、檔案載入中，與衛星相同。
+- `createSampler` 在檔案的取樣範圍外回傳 false，不再丟錯：時段檔只涵蓋自己的時段。
+- 示意比例（2026-12-17 決定）：探測器的光點不做深度測試，永遠畫在行星上面。用 ×1000 實測，探測器在放大行星內的時間：
+
+| 飛掠               | 放大後半徑        | 在球體內                        |
+| ------------------ | ----------------- | ------------------------------- |
+| 木星、土星（三艘） | 5,800–7,000 萬 km | 整個 ±30 天時段，時段結束仍在內 |
+| 天王星、海王星     | 約 2,500 萬 km    | 34–40 天                        |
+| 地球（發射）       | 640 萬 km         | 6–7 天                          |
+
+只在時段內把相對位移往外推也不行：時段結束回到日心位置時，探測器仍在球體內。所以改成畫在最上層；代價是該被行星擋住時也看得到。真實比例不受影響，探測器不會進到行星裡。
+
+- 聚焦（2026-12-17 決定）：發射或飛掠時段內（權重 > 0），取景是探測器到該行星的距離加上行星半徑，行星留在畫面裡；其餘時間同小天體，框探測器到太陽的距離加上太陽半徑。
+- 名稱：航海家1號、航海家2號、新視野號。維基百科以這三個名稱都會轉到正確條目（旅行者1号、旅行者2号、新视野号，以 zh-tw 顯示）。
 
 **抓取**
 
@@ -405,6 +422,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
       <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星換材質、掛環 */}
       <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
       <SmallBodies /> {/* 穀神星、哈雷、冥王星的光點，日心位置來自星曆 */}
+      <Probes /> {/* 探測器的光點，畫在最上層；發射與飛掠時段混合相對行星的資料 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
@@ -443,7 +461,7 @@ src/
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
-            visibility.ts
+            visibility.ts  Probes.tsx  probePosition.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
@@ -454,7 +472,7 @@ tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.t
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
             ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts
-            probeTracks.test.ts  fixtures/
+            probeTracks.test.ts  probes.test.ts  probePosition.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。

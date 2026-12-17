@@ -5,13 +5,16 @@ import { AU_KM } from "@/astro/constants";
 import { toSpherical } from "@/astro/frames";
 import { getPlanetPosition } from "@/astro/kepler";
 import { isMoon, MOON_PARENT } from "@/astro/moons";
+import { isProbe } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
 import {
   loadCount,
   MOON_SAMPLERS,
+  PROBE_SAMPLERS,
   SMALL_BODY_SAMPLERS,
   subscribeLoads,
 } from "@/scene/ephemerisCache";
+import { sampleProbe } from "@/scene/probePosition";
 import { useStore } from "@/state/store";
 import { BODY_NAME, wikiUrl } from "@/ui/bodyNames";
 
@@ -27,14 +30,18 @@ type Props = {
 const sampled: Position = [0, 0, 0];
 
 /**
- * Heliocentric position in au; null while a moon's or small body's ephemeris loads. A planet's is
- * its system barycenter: for Earth, the Earth-Moon barycenter, under 0.00004 au from Earth, below
- * the digits shown. A moon's is that barycenter plus its own offset.
+ * Heliocentric position in au; null while a moon's, small body's or probe's ephemeris loads, and
+ * for a probe outside its data. A planet's is its system barycenter: for Earth, the Earth-Moon
+ * barycenter, under 0.00004 au from Earth, below the digits shown. A moon's is that barycenter
+ * plus its own offset. A probe's is the position the scene shows (sampleProbe).
  */
 function heliocentric(body: Body, jd: JulianDate): Position | null {
   if (body === "sun") return [0, 0, 0];
-  if (isSmallBody(body)) {
-    if (!SMALL_BODY_SAMPLERS[body](jd, sampled)) return null;
+  if (isSmallBody(body) || isProbe(body)) {
+    const loaded = isProbe(body)
+      ? sampleProbe(PROBE_SAMPLERS[body], jd, sampled)
+      : SMALL_BODY_SAMPLERS[body](jd, sampled);
+    if (!loaded) return null;
     return [sampled[0] / AU_KM, sampled[1] / AU_KM, sampled[2] / AU_KM];
   }
   if (!isMoon(body)) return getPlanetPosition(body, jd);

@@ -19,6 +19,9 @@ export const BODY_NAME: Record<Body, string> = {
   ceres: "穀神星",
   halley: "哈雷彗星",
   pluto: "冥王星",
+  voyager2: "航海家2號",
+  voyager1: "航海家1號",
+  newHorizons: "新視野號",
 };
 
 /** Traditional Chinese Wikipedia article; each display name is also its article title. */

@@ -7,6 +7,7 @@ import type { Object3D } from "three";
 
 import { elements } from "@/astro/elements";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
+import { encounterWeight, isProbe, PROBE_RECORDS } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
 import { focusDistance } from "@/scene/lens";
 import { kmToWorld } from "@/scene/units";
@@ -73,6 +74,7 @@ type Framing = {
 };
 
 const scratch = new Vector3();
+const anchorPosition = new Vector3();
 
 /**
  * The Sun or a planet frames its own sphere, except that in the true scale a planet with moons
@@ -81,16 +83,23 @@ const scratch = new Vector3();
  * semi-major axis, not the current separation: a focus from a shared link begins before the
  * moon's data loads, when the point still sits on the planet. A small body frames its distance to
  * the Sun plus the Sun's radius, keeping the Sun in view; that distance has no constant stand-in
- * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame.
+ * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame. A probe does the same, except
+ * that during a launch or flyby (encounterWeight > 0) it frames its distance to that planet plus
+ * the planet's radius, so the planet stays in view instead of the Sun.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
-  if (isSmallBody(focus)) {
-    const sun = scene.getObjectByName("sun");
-    if (!(sun instanceof Mesh)) return { radius: 0, surface: 0 };
+  if (isSmallBody(focus) || isProbe(focus)) {
+    const { jd } = useStore.getState();
+    const encounter = isProbe(focus)
+      ? PROBE_RECORDS[focus].encounters.find((candidate) => encounterWeight(candidate, jd) > 0)
+      : undefined;
+    const anchor = scene.getObjectByName(encounter?.planet ?? "sun");
+    if (!(anchor instanceof Mesh)) return { radius: 0, surface: 0 };
 
-    // The Sun sits at the world origin.
-    const distance = object.getWorldPosition(scratch).length();
-    return { radius: distance + worldRadius(sun), surface: 0 };
+    const distance = object
+      .getWorldPosition(scratch)
+      .distanceTo(anchor.getWorldPosition(anchorPosition));
+    return { radius: distance + worldRadius(anchor), surface: 0 };
   }
 
   if (isMoon(focus)) {
@@ -280,7 +289,7 @@ export function CameraRig() {
     const lookAtPos = new Vector3();
 
     if (flight.current) {
-      // A small body's data can arrive mid-flight and move its point off the Sun, so aim at the
+      // A small body's or probe's data can arrive mid-flight and move its point, so aim at the
       // framing as it is now; for every other body it is constant.
       const { focus: current, scale: mode } = useStore.getState();
       if (current !== "overview" && state.camera instanceof PerspectiveCamera) {

@@ -11,6 +11,7 @@ import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
 import { OrbitLine } from "@/scene/OrbitLine";
 import { Planet } from "@/scene/Planet";
+import { Probes } from "@/scene/Probes";
 import { SmallBodies } from "@/scene/SmallBodies";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
 import { Sun } from "@/scene/Sun";
@@ -87,6 +88,7 @@ export default function App() {
           {smallBodies.map((id) => (
             <OrbitLine key={id} id={id} />
           ))}
+          <Probes />
         </SolarSystemRoot>
         <CameraRig />
         {/* After CameraRig: labels follow this frame's camera */}

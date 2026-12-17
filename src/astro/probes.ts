@@ -32,6 +32,16 @@ export type Encounter = { kind: "launch" | "flyby"; planet: EncounterPlanet; jd:
 export const ENCOUNTER_DAYS = 30;
 export const FINE_DAYS = 1;
 
+/** Days from an encounter's `jd` over which the shown position is wholly planet-relative. */
+export const BLEND_FULL_DAYS = 10;
+
+/**
+ * Days from an encounter's `jd` at which the planet-relative share reaches 0. A day short of
+ * ENCOUNTER_DAYS: alignRange trims up to one coarse step (6 h) off the fetched window, so the
+ * blend has to end inside the data.
+ */
+export const BLEND_END_DAYS = ENCOUNTER_DAYS - 1;
+
 export type ProbeRecord = {
   command: string;
   /** First and last JD (UT) Horizons has data for, or the timeline's end if later. */
@@ -76,3 +86,24 @@ export const PROBE_RECORDS: Record<Probe, ProbeRecord> = {
     ],
   },
 };
+
+/** Narrows a body id to a probe. */
+export function isProbe(body: string): body is Probe {
+  return (probes as readonly string[]).includes(body);
+}
+
+/**
+ * The share w of the probe's shown position that comes from its planet-relative data at `jd`
+ * (UT): 1 within BLEND_FULL_DAYS of a flyby's closest approach, on either side, falling linearly
+ * to 0 at BLEND_END_DAYS, and 0 beyond. A launch counts only from its `jd` on: 1 for the first
+ * BLEND_FULL_DAYS, then the same fall; 0 before it.
+ */
+export function encounterWeight(encounter: Encounter, jd: number): number {
+  if (encounter.kind === "launch" && jd < encounter.jd) return 0;
+
+  const dt = encounter.kind === "launch" ? jd - encounter.jd : Math.abs(jd - encounter.jd);
+
+  if (dt <= BLEND_FULL_DAYS) return 1;
+  if (dt >= BLEND_END_DAYS) return 0;
+  return (BLEND_END_DAYS - dt) / (BLEND_END_DAYS - BLEND_FULL_DAYS);
+}

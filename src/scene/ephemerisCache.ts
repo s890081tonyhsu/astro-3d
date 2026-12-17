@@ -6,16 +6,20 @@ import {
   parseHeader,
 } from "@/astro/ephemeris";
 import { moons, MOON_CENTER } from "@/astro/moons";
+import { ENCOUNTER_CENTER, PROBE_CENTER, PROBE_RECORDS, probes } from "@/astro/probes";
 import { SMALL_BODY_CENTER, smallBodies } from "@/astro/smallBodies";
 
 import type { EphemerisHeader } from "@/astro/ephemeris";
 import type { Position } from "@/astro/kepler";
 import type { Moon } from "@/astro/moons";
+import type { Probe } from "@/astro/probes";
 import type { SmallBody } from "@/astro/smallBodies";
+
+import type { ProbeSamplers } from "./probePosition";
 
 /**
  * Writes the position (km, from the ephemeris center) at `jd` into `out`, and the velocity (km/d)
- * into `velocity` when given; false until loaded.
+ * into `velocity` when given; false until loaded, and outside the file's samples.
  */
 export type Sampler = (jd: number, out: Position, velocity?: Position) => boolean;
 
@@ -94,6 +98,9 @@ export function createSampler(name: string, center: string): Sampler {
       return false;
     }
 
+    // A probe's encounter files cover only their window; outside it there is nothing to load.
+    if (jd < header.start || jd > header.start + (header.count - 1) * header.step) return false;
+
     const location = locate(header, jd);
     requestChunk(header, location.chunk);
     const data = chunks.get(location.chunk);
@@ -117,3 +124,22 @@ export const MOON_SAMPLERS = Object.fromEntries(
 export const SMALL_BODY_SAMPLERS = Object.fromEntries(
   smallBodies.map((body) => [body, createSampler(body, SMALL_BODY_CENTER)]),
 ) as Record<SmallBody, Sampler>;
+
+/**
+ * Each probe's samplers, under the track names scripts/probeTracks.ts fetches; shared by the scene
+ * and the info panel.
+ */
+export const PROBE_SAMPLERS = Object.fromEntries(
+  probes.map((probe): [Probe, ProbeSamplers] => {
+    const encounters = PROBE_RECORDS[probe].encounters.map((encounter) => {
+      const name = `${probe}-${encounter.planet}`;
+      const center = ENCOUNTER_CENTER[encounter.planet];
+      return {
+        encounter,
+        coarse: createSampler(name, center),
+        fine: createSampler(`${name}-fine`, center),
+      };
+    });
+    return [probe, { cruise: createSampler(probe, PROBE_CENTER), encounters }];
+  }),
+) as Record<Probe, ProbeSamplers>;
