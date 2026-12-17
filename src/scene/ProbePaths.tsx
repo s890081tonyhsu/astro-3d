@@ -15,7 +15,7 @@ import { useStore } from "@/state/store";
 import type { Position } from "@/astro/kepler";
 import type { Probe } from "@/astro/probes";
 
-import { PROBE_PATH_COLOR } from "./constants";
+import { FOCUS_TRACK_COLOR, PROBE_PATH_COLOR } from "./constants";
 import { kmToWorld } from "./units";
 
 /**
@@ -82,6 +82,7 @@ function ProbePath({ probe }: { probe: Probe }) {
   const written = useRef(0);
   /** Segment whose end is the head instead of its next point; -1 for none. */
   const headSegment = useRef(-1);
+  const focused = useStore((state) => state.focus === probe);
   const { times, km } = POINTS[probe];
   const initial = useMemo(
     () => Array.from({ length: times.length + 1 }, () => [0, 0, 0] as const),
@@ -152,7 +153,7 @@ function ProbePath({ probe }: { probe: Probe }) {
       ref={ref}
       points={initial}
       frustumCulled={false}
-      color={PROBE_PATH_COLOR}
+      color={focused ? FOCUS_TRACK_COLOR : PROBE_PATH_COLOR}
       lineWidth={1}
       depthTest={false}
       renderOrder={1}

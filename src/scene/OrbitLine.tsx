@@ -16,6 +16,8 @@ import type { Position } from "@/astro/kepler";
 import type { SmallBody } from "@/astro/smallBodies";
 import type { JulianDate } from "@/astro/time";
 
+import { FOCUS_TRACK_COLOR, ORBIT_COLOR } from "./constants";
+
 const SEGMENTS = 256;
 const INITIAL_POINTS = Array.from({ length: SEGMENTS + 2 }, () => [0, 0, 0] as const);
 
@@ -40,6 +42,7 @@ type Props = {
 
 export function OrbitLine({ id }: Props) {
   const ref = useRef<ComponentRef<typeof Line>>(null);
+  const focused = useStore((state) => state.focus === id);
 
   const place = () => {
     if (!ref.current) return;
@@ -70,6 +73,12 @@ export function OrbitLine({ id }: Props) {
   useFrame(() => place());
 
   return (
-    <Line ref={ref} points={INITIAL_POINTS} frustumCulled={false} color="#555" lineWidth={1} />
+    <Line
+      ref={ref}
+      points={INITIAL_POINTS}
+      frustumCulled={false}
+      color={focused ? FOCUS_TRACK_COLOR : ORBIT_COLOR}
+      lineWidth={1}
+    />
   );
 }
