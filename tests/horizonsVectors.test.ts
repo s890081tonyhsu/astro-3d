@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 
 import {
+  alignRange,
   EPHEMERIS_START_JD,
   EPHEMERIS_STOP_JD,
   parseVectors,
@@ -74,6 +75,13 @@ describe("planChunks", () => {
 
     expect(() => planChunks(start, stop, step, chunkSamples)).toThrow("grid");
   });
+
+  it("accepts a 10-minute range at JD scale that isn't a whole number of days", () => {
+    // voyager2-earth-fine: 143 steps, but (stop − start) / step is off by ~7e-9 from rounding
+    const start = 2443376.152777778;
+    const stop = 2443377.1458333335;
+    expect(planChunks(start, stop, 1 / 144, 1)).toHaveLength(143);
+  });
 });
 
 const firstRow = [
@@ -116,5 +124,132 @@ describe("parseVectors", () => {
   it("throws when a value is not a number", () => {
     const case1 = horizonsMoonVectors.replace("3.826708908712424E+05", "");
     expect(() => parseVectors(case1, startJd, step, rows)).toThrow("number");
+  });
+});
+
+type AlignRangeCase = {
+  name: string;
+  step: number;
+  origin: number;
+  input: {
+    from: number;
+    to: number;
+  };
+  output: {
+    start: number;
+    stop: number;
+  };
+};
+
+describe("alignRange", () => {
+  const inBoundCases: AlignRangeCase[] = [
+    {
+      name: "normal steps with zero origin",
+      step: 10,
+      origin: 0,
+      input: { from: 12, to: 48 },
+      output: { start: 20, stop: 40 },
+    },
+    {
+      name: "small steps with non-zero origin",
+      step: 0.5,
+      origin: 100,
+      input: { from: 100.1, to: 103.9 },
+      output: { start: 100.5, stop: 103.5 },
+    },
+    {
+      name: "negative range",
+      step: 5,
+      origin: 0,
+      input: { from: -18, to: -3 },
+      output: { start: -15, stop: -5 },
+    },
+    {
+      name: "only 1 side touched on grid",
+      step: 10,
+      origin: 0,
+      input: { from: 10, to: 37 },
+      output: { start: 10, stop: 30 },
+    },
+  ];
+  it.each(inBoundCases)(
+    "moves bound inward to the nearest grid point: ($name)",
+    ({ step, origin, input, output }) => {
+      const { from, to } = input;
+      expect(alignRange(from, to, step, origin)).toEqual(output);
+    },
+  );
+
+  const onGridCases: AlignRangeCase[] = [
+    {
+      name: "more than 2 points",
+      step: 10,
+      origin: 0,
+      input: { from: 123 * 10, to: 456 * 10 },
+      output: { start: 123 * 10, stop: 456 * 10 },
+    },
+    {
+      name: "only 2 points",
+      step: 2.5,
+      origin: 10,
+      input: { from: 12.5, to: 15 },
+      output: { start: 12.5, stop: 15 },
+    },
+  ];
+  it.each(onGridCases)(
+    "keeps bounds that already lie on the grid: ($name)",
+    ({ step, origin, input, output }) => {
+      const { from, to } = input;
+      expect(alignRange(from, to, step, origin)).toEqual(output);
+    },
+  );
+
+  const errorCases: Omit<AlignRangeCase, "output">[] = [
+    {
+      name: "0 point in bound",
+      step: 10,
+      origin: 0,
+      input: { from: 11, to: 19 },
+    },
+    {
+      name: "1 point in bound",
+      step: 10,
+      origin: 0,
+      input: { from: 12, to: 28 },
+    },
+    {
+      name: "1 point on grid",
+      step: 10,
+      origin: 0,
+      input: { from: 20, to: 20 },
+    },
+    {
+      name: "one end on the grid, the other just short of the next point",
+      step: 10,
+      origin: 0,
+      input: { from: 20, to: 29.99 },
+    },
+  ];
+  it.each(errorCases)(
+    "throws when fewer than two grid points fit: ($name)",
+    ({ step, origin, input }) => {
+      const { from, to } = input;
+      expect(() => alignRange(from, to, step, origin)).toThrow();
+    },
+  );
+
+  it("lands on the 10-minute grid decades from the origin, where planChunks accepts it", () => {
+    const step = 1 / 144;
+    const k0 = Math.round((2447763.5 - EPHEMERIS_START_JD) / step); // near Voyager 2 at Neptune
+
+    for (let i = 0; i < 200; i++) {
+      const k = k0 + i * 7;
+      const grid = EPHEMERIS_START_JD + k * step;
+      const from = EPHEMERIS_START_JD + (k - 4320) * step + 30; // same grid point, reached via +30 d
+      const { start, stop } = alignRange(from, from + 1, step);
+      expect(start).toBeCloseTo(grid, 8);
+      expect(stop).toBeCloseTo(grid + 1, 8);
+      expect(() => planChunks(start, stop, step, 1)).not.toThrow();
+    }
   });
 });

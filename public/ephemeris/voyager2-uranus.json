@@ -1,0 +1,17 @@
+{
+  "source": "JPL Horizons API v1.2",
+  "command": "-32",
+  "center": "500@7",
+  "frame": "J2000 ecliptic",
+  "timeType": "UT",
+  "units": {
+    "position": "km",
+    "velocity": "km/d"
+  },
+  "layout": "float32 little-endian x y z vx vy vz",
+  "start": 2446425.25,
+  "step": 0.25,
+  "count": 241,
+  "chunkSamples": 14608,
+  "chunks": 1
+}

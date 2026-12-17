@@ -319,6 +319,74 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 測試基準：`tests/fixtures/horizons-small-body-elements.json`，同一時刻（TDB）的狀態向量與 ELEMENTS 輸出：穀神星、冥王星、哈雷（2026-12-16），以及哈雷 1986-02-09 近日點（轉彎最急，I ≈ 162° 是逆行軌道）。
 - 驗證（2026-12-16，暫用標準算法實作）：四個案例 L 與 Horizons 差 < 1e-6°；場景中三條軌道線都通過光點（最近的頂點 ≤ 1e-7 AU，float32 頂點的精度），哈雷近日點 0.587 AU、遠日點 35.3 AU。
 
+## 第二階段設計：探測器
+
+第一批是 Voyager 1、Voyager 2、New Horizons，畫成光點，加上「已走過的路徑」（從發射畫到當下，播放時跟著長、倒轉時縮回）。依序做完並驗證一步，才進下一步：
+
+1. Horizons 紀錄、飛掠對齊與步長實驗（見下方「資料」）。
+2. `scripts/fetch-ephemeris.ts`：資料段可以有自己的起訖，抓三個探測器的巡航段與發射、飛掠時段。
+3. 場景：光點、標籤、聚焦、資訊面板；發射前與資料結束後不顯示；發射與飛掠時段掛在行星上。
+4. 已走過的路徑。
+
+**資料**
+
+- Horizons 紀錄：Voyager 1 `-31`（1977-09-05 起）、Voyager 2 `-32`（1977-08-20 起）、New Horizons `-98`（2006-01-19 起）。Voyager 兩艘的預測資料涵蓋到 2050-12-31；New Horizons 到 2049-12-31 23:58 UT 為止，之後不顯示。
+- 密切橢圓不適用：每次飛掠，軌道都劇烈改變。
+
+**飛掠對齊**
+
+- 行星位置來自 JPL 近似根數，飛掠時這個誤差比探測器到行星的距離還大（實測，最近點時刻）：
+
+| 飛掠                      | 最近距離（到系統質心） | 近似行星的位置誤差 |
+| ------------------------- | ---------------------- | ------------------ |
+| Voyager 1 木星 1979-03    | 348,405 km             | 98,999 km          |
+| Voyager 1 土星 1980-11    | 184,032 km             | 1,605,958 km       |
+| Voyager 2 木星 1979-07    | 721,255 km             | 150,513 km         |
+| Voyager 2 土星 1981-08    | 160,889 km             | 1,651,647 km       |
+| Voyager 2 天王星 1986-01  | 107,136 km             | 1,093,142 km       |
+| Voyager 2 海王星 1989-08  | 29,280 km              | 475,786 km         |
+| New Horizons 木星 2007-02 | 2,304,686 km           | 1,016,710 km       |
+
+- 直接畫日心位置的話，真實比例聚焦土星時 Voyager 會從約 160 萬 km 外經過。
+- 做法：飛掠前後各 30 天，另抓探測器相對行星系統質心的資料，畫在「近似行星 + 相對位移」上，與衛星相同。發射也一樣：近似地月質心差 6,000–11,000 km，而探測器一開始離地月質心只有 8,000–12,000 km，所以發射後 30 天相對地月質心（`500@3`）。
+- 時段內外平滑過渡：顯示位置 = (1 − w) × 日心位置 + w × (近似行星 + 相對位移)。離最近點 10 天內 w = 1，10–30 天之間降到 0（發射段是發射後 10–30 天）。近似行星誤差最大約 165 萬 km，分 20 天補齊，約是探測器速度（每天 130 萬 km 以上）的 6%。離最近點 10 天時，探測器已在 900 萬–1,700 萬 km 外。
+- 冥王星不需要：場景的冥王星本身是 Horizons 資料，沒有近似誤差。
+- 待定（步驟 3）：示意比例下行星放大約 1000 倍，飛掠的路徑會穿過放大的行星。衛星的倍率 k 不適用，因為探測器的距離沒有上限：10 天後的 1,000 萬 km 乘上 k 會變成十幾 AU。
+
+**抓取**
+
+- 抓取的單位從「天體」改成「資料段」（`Track`）：名稱、指令、中心、步長，加上自己的起訖 JD。衛星與小天體的資料段是整段時間軸，行為不變。
+- 探測器的資料集中在 `astro/probes.ts`：Horizons 指令、資料起訖、每次發射與飛掠的行星與時刻（最近點以每 5 分鐘一筆找出）。這個檔案沒有 import，腳本在 node 下直接載入，之後場景也用同一份。
+- `scripts/probeTracks.ts` 的 `probeTracks` 把一個探測器展開成資料段：巡航段 `<probe>`；每次發射或飛掠兩層，`<probe>-<planet>`（每 6 小時）與 `<probe>-<planet>-fine`（每 10 分鐘）。
+- 每段的起訖由 `alignRange` 往內對齊到步長的格點（以時間軸起點為原點），`planChunks` 才接受。資料起點是 Horizons 公布的 TDB 時刻，比 UT 晚約 1 分鐘，往內對齊後不影響。
+- `pnpm ephemeris voyager1` 抓這個探測器的所有資料段（名稱相同或以 `voyager1-` 開頭）。
+
+**與 NASA's Eyes 的比較（推論，未證實）**
+
+- 推論 NASA's Eyes on the Solar System 的位置來自預先算好的星曆資料，不是即時的物理模擬。2026-12-17 沒找到 Eyes 本身說明做法的文件，以下是依據：
+  - JPL 的軌跡資料標準是 SPICE：SPK kernel 把行星、衛星、探測器的軌跡存成時間的函數，程式讀檔後內插（[NAIF SPICE 概覽](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/Tutorials/pdf/individual_docs/03_spice_overview.pdf)）。NAIF 自己的視覺化工具 Cosmographia 直接讀 SPICE kernel（[Cosmographia](https://naif.jpl.nasa.gov/naif/cosmographia_details.html)）。Eyes 出自 JPL，用同一套資料最合理，但沒有證實。
+  - 探測器的軌跡包含修正機動，光靠重力模擬算不出真實路徑。
+  - 本專案實測到的跳點（Voyager 1 在 1981-01-01 00:00 跳 65,177 km）是兩段軌道測定結果在整點交接時接不上，物理模擬不會有這種跳點。Horizons 給的是拼接的測定資料。
+- 「資料」與「模擬」的界線不清楚：DE440 等行星星曆本身是 n 體數值積分，再對觀測擬合參數；資料是 JPL 事先算好、對過觀測的模擬，前端只內插。未來的位置（例如 Voyager 到 2050 年）標為預測，也是模擬。
+- 與本專案的差別：衛星、小天體、探測器同樣是預抓 Horizons 資料再內插；只有行星用 JPL 克卜勒近似公式，這就是飛掠對不齊的原因。行星也改用 DE 星曆的話，所有天體天然一致（這次沒選的方案）；目前的「時段內相對行星」是在局部把探測器對齊到近似行星。
+
+**步長**
+
+- 門檻：巡航段沿用小天體的 500 km（float32 在 50–170 AU 的解析度是 512–2,048 km）；發射與飛掠時段 10 km（真實比例拉到 1.2 R 時，海王星每像素約 30 km）。
+- 巡航（日心，每 0.5 天一筆當基準，略過發射後與飛掠前後 30 天）：
+
+| 步長   | Voyager 1 | Voyager 2 | New Horizons |
+| ------ | --------- | --------- | ------------ |
+| 2.5 天 | 58,235 km | 308 km    | 4,227 km     |
+| 5 天   | 33,071 km | 348 km    | 2,364 km     |
+| 25 天  | 36,276 km | 16,610 km | 12,718 km    |
+
+- 超過 500 km 的地方幾乎都是 Horizons 資料本身的跳點，換多細的步長都一樣：Voyager 1 在 1981-01-01 00:00 位置跳了 65,177 km（每分鐘一筆，相鄰兩筆與速度對不上），New Horizons 在 2021-09-30 約 2,400 km、2006-12-31 約 1,000 km，Voyager 1 在 1979-04-09 約 1,300 km。跳點在 10–51 AU 外，聚焦探測器時 1 px 是數百萬 km，看不出來。New Horizons 掠過冥王星時 5 天步長差 522 km，冥王星只畫成光點，也看不出來。
+- 25 天在發射後的頭幾個月不夠（離太陽近、轉彎急），所以巡航段用 5 天：每艘約 5,350 筆、128 KB。
+- 飛掠時段（相對行星質心）。最近點前後 1 小時最難：海王星 10 分鐘 5 km、30 分鐘 176 km；其他飛掠 30 分鐘都在 10 km 內。離最近點 1 天以上，6 小時的步長就在 20 km 內（跳點除外：Voyager 2 海王星後第 4 天約 6,700 km）。所以分兩層：最近點前後 1 天每 10 分鐘（289 筆），前後 30 天每 6 小時（241 筆）；兩層都涵蓋時取細的那層。
+- 發射段（相對地月質心）：第一個小時 10 分鐘差 7 km、30 分鐘差 149 km；1 天後 6 小時差 19 km。同樣分兩層：發射後 1 天每 10 分鐘、30 天每 6 小時。
+- 合計約 0.46 MB：巡航段 Voyager 各 128 KB、New Horizons 77 KB，十個時段（七次飛掠、三次發射）各兩層共 127 KB。時段都比十年短，各一個檔案；巡航段照十年切檔。
+
 ## 技術架構
 
 架構分成四層：DOM 介面只改 Zustand store；`astro/` 是不依賴 React 與 three 的純函式；R3F 場景在 `useFrame` 內讀 store、呼叫 `astro/`，直接改 mesh，整個播放過程不觸發 React render。
@@ -369,7 +437,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
 src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
-            moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts
+            moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts  probes.ts
   state/    store.ts  shareUrl.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
@@ -379,13 +447,14 @@ src/
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
-scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts
+scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts  probeTracks.ts
 .github/workflows/  deploy.yml
 public/     textures/  ephemeris/  models/
 tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.test.ts
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
-            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts  fixtures/
+            ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts
+            probeTracks.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見「Horizons 預抓管線」）；座標系轉換放進現有的 `astro/frames.ts`。

@@ -1,24 +1,27 @@
-// Fetches moon and small-body state vectors from JPL Horizons and writes public/ephemeris/<body>.json plus
-// public/ephemeris/<body>/<nn>.bin (little-endian float32, x y z vx vy vz per sample).
-// Rerun: pnpm ephemeris [body ...]
+// Fetches moon, small-body and probe state vectors from JPL Horizons and writes
+// public/ephemeris/<track>.json plus public/ephemeris/<track>/<nn>.bin (little-endian float32,
+// x y z vx vy vz per sample).
+// Rerun: pnpm ephemeris [name ...]; a name picks that track and those starting with "<name>-",
+// so a probe's name fetches its cruise, launch and flybys.
 
 import { mkdir, writeFile } from "node:fs/promises";
 
+import { probes } from "../src/astro/probes.ts";
 import {
   EPHEMERIS_START_JD,
   EPHEMERIS_STOP_JD,
   parseVectors,
   planChunks,
 } from "./horizonsVectors.ts";
+import { probeTracks } from "./probeTracks.ts";
+
+import type { Solution, Track } from "./horizonsVectors.ts";
 
 const API = "https://ssd.jpl.nasa.gov/api/horizons.api";
 const OUT = new URL("../public/ephemeris/", import.meta.url);
 
 /** About a decade of samples per file, whatever the step. */
 const CHUNK_DAYS = 3652;
-
-/** An orbit solution and the JD it takes over from; it must be a file's first sample. */
-type Solution = { fromJd: number; command: string };
 
 // Moon centers are system barycenters, matching what the approximate planet elements describe;
 // small bodies are heliocentric. Steps come from the step experiments in plan.md.
@@ -46,7 +49,15 @@ const BODIES = {
   { command: string | readonly Solution[]; center: string; step: number }
 >;
 
-type BodyName = keyof typeof BODIES;
+const TRACKS: Track[] = [
+  ...Object.entries(BODIES).map(([name, body]) => ({
+    name,
+    ...body,
+    start: EPHEMERIS_START_JD,
+    stop: EPHEMERIS_STOP_JD,
+  })),
+  ...probes.flatMap(probeTracks),
+];
 
 /** The command for the file starting at `startJd`; throws if a solution starts mid-file. */
 function commandFor(command: string | readonly Solution[], chunkStarts: number[], startJd: number) {
@@ -106,10 +117,9 @@ async function fetchChunk(
   }
 }
 
-async function fetchBody(name: BodyName) {
-  const { command, center, step } = BODIES[name];
+async function fetchTrack({ name, command, center, step, start, stop }: Track) {
   const chunkSamples = Math.round(CHUNK_DAYS / step);
-  const chunks = planChunks(EPHEMERIS_START_JD, EPHEMERIS_STOP_JD, step, chunkSamples);
+  const chunks = planChunks(start, stop, step, chunkSamples);
   const dir = new URL(`${name}/`, OUT);
   await mkdir(dir, { recursive: true });
 
@@ -132,20 +142,22 @@ async function fetchBody(name: BodyName) {
     timeType: "UT",
     units: { position: "km", velocity: "km/d" },
     layout: "float32 little-endian x y z vx vy vz",
-    start: EPHEMERIS_START_JD,
+    start,
     step,
-    count: Math.round((EPHEMERIS_STOP_JD - EPHEMERIS_START_JD) / step) + 1,
+    count: Math.round((stop - start) / step) + 1,
     chunkSamples,
     chunks: chunks.length,
   };
   await writeFile(new URL(`${name}.json`, OUT), JSON.stringify(header, null, 2) + "\n");
 }
 
+const picks = (name: string) => (track: Track) =>
+  track.name === name || track.name.startsWith(`${name}-`);
 const requested = process.argv.slice(2);
 for (const name of requested) {
-  if (!(name in BODIES))
-    throw new Error(`Unknown body ${name}; known: ${Object.keys(BODIES).join(", ")}`);
+  if (!TRACKS.some(picks(name)))
+    throw new Error(`Unknown track ${name}; known: ${TRACKS.map((t) => t.name).join(", ")}`);
 }
-const names =
-  requested.length > 0 ? (requested as BodyName[]) : (Object.keys(BODIES) as BodyName[]);
-for (const name of names) await fetchBody(name);
+const selected =
+  requested.length > 0 ? TRACKS.filter((t) => requested.some((name) => picks(name)(t))) : TRACKS;
+for (const track of selected) await fetchTrack(track);
