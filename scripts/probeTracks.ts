@@ -1,9 +1,12 @@
 // Pure: turns a probe's record into the ephemeris tracks scripts/fetch-ephemeris.ts fetches.
 
 import {
+  COARSE_STEP,
+  CRUISE_STEP,
   ENCOUNTER_CENTER,
   ENCOUNTER_DAYS,
   FINE_DAYS,
+  FINE_STEP,
   PROBE_CENTER,
   PROBE_RECORDS,
 } from "../src/astro/probes.ts";
@@ -11,11 +14,6 @@ import { alignRange } from "./horizonsVectors.ts";
 
 import type { Probe } from "../src/astro/probes.ts";
 import type { Track } from "./horizonsVectors.ts";
-
-/** Steps (days) from the step experiments in plan.md: cruise, then an encounter's two layers. */
-export const CRUISE_STEP = 5;
-export const COARSE_STEP = 0.25;
-export const FINE_STEP = 1 / 144;
 
 /**
  * The probe's tracks, each on its step's grid from EPHEMERIS_START_JD and inside the probe's data:

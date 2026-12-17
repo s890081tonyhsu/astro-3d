@@ -32,6 +32,14 @@ export type Encounter = { kind: "launch" | "flyby"; planet: EncounterPlanet; jd:
 export const ENCOUNTER_DAYS = 30;
 export const FINE_DAYS = 1;
 
+/**
+ * Steps (days) from the step experiments in plan.md: the cruise, then an encounter's two layers.
+ * scripts/probeTracks.ts fetches at them; the scene's paths put their points at them.
+ */
+export const CRUISE_STEP = 5;
+export const COARSE_STEP = 0.25;
+export const FINE_STEP = 1 / 144;
+
 /** Days from an encounter's `jd` over which the shown position is wholly planet-relative. */
 export const BLEND_FULL_DAYS = 10;
 
@@ -106,4 +114,59 @@ export function encounterWeight(encounter: Encounter, jd: number): number {
   if (dt <= BLEND_FULL_DAYS) return 1;
   if (dt >= BLEND_END_DAYS) return 0;
   return (BLEND_END_DAYS - dt) / (BLEND_END_DAYS - BLEND_FULL_DAYS);
+}
+/** Days within which a step lands on the next bound: sums of 1/144 drift by ~1e-7. */
+const SNAP = 1e-6;
+
+function stepAfter(t: number, encounters: readonly Encounter[]): number {
+  let step = CRUISE_STEP;
+
+  for (const { kind, jd } of encounters) {
+    const lo = kind === "launch" ? jd : jd - FINE_DAYS;
+    if (lo <= t && t < jd + FINE_DAYS) return FINE_STEP;
+
+    const coarseLo = kind === "launch" ? jd : jd - BLEND_END_DAYS;
+    if (coarseLo <= t && t < jd + BLEND_END_DAYS) step = COARSE_STEP;
+  }
+
+  return step;
+}
+
+/**
+ * Times (JD, UT) of a probe's path points, ascending, from `first` + FINE_STEP to `last` inclusive:
+ * the fetched data starts on the first 10-minute grid point after `first`, so `first` itself has
+ * no sample, while `first` + FINE_STEP always does. Each encounter has two zones: within
+ * BLEND_END_DAYS of its `jd` (after it, for a launch) and, inside that, within FINE_DAYS. The step
+ * after a time is FINE_STEP in a fine zone, COARSE_STEP in a coarse one, CRUISE_STEP elsewhere; a
+ * step never passes a zone's start or end, which is itself a point, so a denser zone starts where
+ * it should.
+ */
+export function pathTimes(record: ProbeRecord): number[] {
+  const { first, last, encounters } = record;
+  const start = first + FINE_STEP;
+
+  const bounds = encounters
+    .flatMap(({ kind, jd }) =>
+      kind === "launch"
+        ? [jd, jd + FINE_DAYS, jd + BLEND_END_DAYS]
+        : [jd - BLEND_END_DAYS, jd - FINE_DAYS, jd + FINE_DAYS, jd + BLEND_END_DAYS],
+    )
+    .concat(last)
+    .filter((bound) => start < bound && bound <= last)
+    .toSorted((a, b) => a - b);
+
+  const times = [start];
+  let t = start;
+  let i = 0;
+  while (t < last) {
+    while (i < bounds.length && bounds[i] <= t) i += 1;
+
+    const bound = bounds[i];
+    const stepped = t + stepAfter(t, encounters);
+    const next = bound - stepped < SNAP ? bound : stepped;
+    times.push(next);
+    t = next;
+  }
+
+  return times;
 }

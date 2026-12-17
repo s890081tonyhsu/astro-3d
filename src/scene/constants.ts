@@ -15,3 +15,6 @@ export const POINT_DIAMETER = 4;
 
 /** Default distance of the innermost moon in the illustrative scale, in enlarged planet radii. */
 export const MOON_MARGIN = 1.5;
+
+/** Color of a probe's traveled path: blue, brighter than the gray orbits so the two read apart. */
+export const PROBE_PATH_COLOR = "#4f9fe0";

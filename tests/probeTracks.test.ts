@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COARSE_STEP,
+  CRUISE_STEP,
   ENCOUNTER_CENTER,
   ENCOUNTER_DAYS,
   FINE_DAYS,
+  FINE_STEP,
   PROBE_CENTER,
   PROBE_RECORDS,
   probes,
 } from "@/astro/probes";
 
 import { planChunks } from "../scripts/horizonsVectors";
-import { COARSE_STEP, CRUISE_STEP, FINE_STEP, probeTracks } from "../scripts/probeTracks";
+import { probeTracks } from "../scripts/probeTracks";
 
 function encounterBounds(
   kind: "launch" | "flyby",

@@ -370,6 +370,13 @@ JPL 公式要求 TDB，與 UTC 相差約 69 秒，對視覺化可忽略，MVP �
 - 聚焦（2026-12-17 決定）：發射或飛掠時段內（權重 > 0），取景是探測器到該行星的距離加上行星半徑，行星留在畫面裡；其餘時間同小天體，框探測器到太陽的距離加上太陽半徑。
 - 名稱：航海家1號、航海家2號、新視野號。維基百科以這三個名稱都會轉到正確條目（旅行者1号、旅行者2号、新视野号，以 zh-tw 顯示）。
 
+**已走過的路徑（步驟 4）**
+
+- 三艘的路徑一直顯示，統一一個藍色（`PROBE_PATH_COLOR`），比灰色軌道亮（2026-12-17 決定）。與光點相同，畫在最上層。藍色也留了餘地：之後聚焦目標的軌道或路徑可以改成黃色標示。
+- 路徑的點：`astro/probes.ts` 的 `pathTimes` 排出時刻，巡航每 5 天，發射與飛掠時段內每 6 小時，最近點（發射後）1 天內每 10 分鐘；與抓取的步長相同（步長常數移到 `probes.ts`，腳本與場景共用）。從 `first` + 10 分鐘開始：資料往內對齊到 `first` 之後的第一個 10 分鐘格點，`first` 本身沒有樣本。
+- 每個點的位置以 `sampleProbe` 算，和光點同一套混合；檔案載入一個就往後多算一段。每幀畫到現在為止的點，最後一段接到光點的位置，所以播放時變長、倒轉時縮短。
+- 精度：Voyager 1 在 165 AU 外，float32 的世界座標誤差約 1,000 km，拉近時會抖。頂點改存相對錨點的位移（同 `OrbitLine` 以行星為原點），錨點設在探測器的位置；探測器離錨點超過 0.1 AU 才全部重寫，0.1 AU 內的位移精度約 1 km。平時每幀只更新頭端那一段。
+
 **抓取**
 
 - 抓取的單位從「天體」改成「資料段」（`Track`）：名稱、指令、中心、步長，加上自己的起訖 JD。衛星與小天體的資料段是整段時間軸，行為不變。
@@ -422,6 +429,7 @@ UI 改狀態，R3F 每幀拉狀態算位置；`astro/` 能脫離瀏覽器獨立�
       <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星換材質、掛環 */}
       <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
       <SmallBodies /> {/* 穀神星、哈雷、冥王星的光點，日心位置來自星曆 */}
+      <ProbePaths /> {/* 探測器已走過的路徑，畫在最上層，頂點相對探測器附近的錨點 */}
       <Probes /> {/* 探測器的光點，畫在最上層；發射與飛掠時段混合相對行星的資料 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
@@ -461,7 +469,7 @@ src/
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
-            visibility.ts  Probes.tsx  probePosition.ts
+            visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css
