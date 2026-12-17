@@ -100,7 +100,11 @@ function ProbePath({ probe }: { probe: Probe }) {
 
     const { jd } = useStore.getState();
     const { ready } = POINTS[probe];
-    const count = Math.min(passedCount(times, jd), ready);
+    const passed = passedCount(times, jd);
+    // Until the points up to now are sampled, the path stops at the last one: a segment from it
+    // to the head would cut straight across the years still loading.
+    const reachesHead = passed <= ready;
+    const count = reachesHead ? passed : ready - 1;
     line.visible = count > 0 && sampleProbe(PROBE_SAMPLERS[probe], jd, head);
     if (!line.visible) return;
 
@@ -134,8 +138,8 @@ function ProbePath({ probe }: { probe: Probe }) {
       const last = headSegment.current;
       if (last !== count - 1 && last >= 0 && last + 1 < ready) writeSegment(last, last + 1);
     }
-    writeSegment(count - 1, -1);
-    headSegment.current = count - 1;
+    if (reachesHead) writeSegment(count - 1, -1);
+    headSegment.current = reachesHead ? count - 1 : -1;
     // With no update ranges (a rewrite), the whole buffer uploads.
     attr.data.needsUpdate = true;
 
