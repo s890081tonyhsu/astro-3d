@@ -4,10 +4,12 @@ import { useShallow } from "zustand/react/shallow";
 import { AU_KM } from "@/astro/constants";
 import { toSpherical } from "@/astro/frames";
 import { getPlanetPosition } from "@/astro/kepler";
+import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT } from "@/astro/moons";
 import { isProbe } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
 import {
+  LAGRANGE_SAMPLERS,
   loadCount,
   MOON_SAMPLERS,
   PROBE_SAMPLERS,
@@ -30,10 +32,11 @@ type Props = {
 const sampled: Position = [0, 0, 0];
 
 /**
- * Heliocentric position in au; null while a moon's, small body's or probe's ephemeris loads, and
- * for a probe outside its data. A planet's is its system barycenter: for Earth, the Earth-Moon
- * barycenter, under 0.00004 au from Earth, below the digits shown. A moon's is that barycenter
- * plus its own offset. A probe's is the position the scene shows (sampleProbe).
+ * Heliocentric position in au; null while a body's ephemeris loads, and for a probe or a
+ * Lagrange-point spacecraft outside its data. A planet's is its system barycenter: for Earth, the
+ * Earth-Moon barycenter, under 0.00004 au from Earth, below the digits shown. A moon's is that
+ * barycenter plus its own offset, and a Lagrange-point spacecraft's Earth's plus its true offset,
+ * without the scene's k. A probe's is the position the scene shows (sampleProbe).
  */
 function heliocentric(body: Body, jd: JulianDate): Position | null {
   if (body === "sun") return [0, 0, 0];
@@ -44,10 +47,14 @@ function heliocentric(body: Body, jd: JulianDate): Position | null {
     if (!loaded) return null;
     return [sampled[0] / AU_KM, sampled[1] / AU_KM, sampled[2] / AU_KM];
   }
-  if (!isMoon(body)) return getPlanetPosition(body, jd);
-  if (!MOON_SAMPLERS[body](jd, sampled)) return null;
+  if (!isMoon(body) && !isLagrangeCraft(body)) return getPlanetPosition(body, jd);
 
-  const [x, y, z] = getPlanetPosition(MOON_PARENT[body], jd);
+  const [sampler, parent] = isMoon(body)
+    ? [MOON_SAMPLERS[body], MOON_PARENT[body]]
+    : [LAGRANGE_SAMPLERS[body], "earth" as const];
+  if (!sampler(jd, sampled)) return null;
+
+  const [x, y, z] = getPlanetPosition(parent, jd);
   return [x + sampled[0] / AU_KM, y + sampled[1] / AU_KM, z + sampled[2] / AU_KM];
 }
 

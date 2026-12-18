@@ -9,8 +9,10 @@ import type { Group, Mesh, Quaternion } from "three";
 import { PLANET_RADIUS_KM } from "@/astro/bodies";
 import { planets } from "@/astro/elements";
 import { getPlanetPosition } from "@/astro/kepler";
+import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { rotationAngle } from "@/astro/poles";
+import { LagrangeCraft } from "@/scene/LagrangeCraft";
 import { minPixelScale } from "@/scene/lens";
 import { MoonSystem } from "@/scene/MoonSystem";
 import { applySpin, bodyQuaternion } from "@/scene/orientation";
@@ -68,9 +70,13 @@ export function Planet({ id, radiusScale, minPixelRadius, moonMargin }: Props) {
   const moons = MOONS_OF[id];
   const innermostKm = Math.min(...moons.map((moon) => MOON_SEMI_MAJOR_KM[moon]));
   const moonScale = systemScale(radiusScale, PLANET_RADIUS_KM[id], innermostKm, moonMargin);
-  // The moon system shows while the planet or one of its moons is focused.
+  // The moon system shows while the planet or one of its moons is focused; Earth's also while a
+  // Lagrange-point spacecraft is.
   const showMoons = useStore(
-    ({ focus }) => focus === id || (isMoon(focus) && MOON_PARENT[focus] === id),
+    ({ focus }) =>
+      focus === id ||
+      (isMoon(focus) && MOON_PARENT[focus] === id) ||
+      (id === "earth" && isLagrangeCraft(focus)),
   );
 
   // The group sits on the system barycenter; the mesh carries spin, size, and any offset from it.
@@ -120,6 +126,7 @@ export function Planet({ id, radiusScale, minPixelRadius, moonMargin }: Props) {
       {moons.length > 0 && (
         <MoonSystem planet={id} scale={moonScale} visible={showMoons} body={ref} />
       )}
+      {id === "earth" && <LagrangeCraft scale={moonScale} visible={showMoons} />}
     </group>
   );
 }

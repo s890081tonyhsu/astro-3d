@@ -6,6 +6,7 @@ import { MathUtils, Mesh, PerspectiveCamera, Vector3 } from "three";
 import type { Object3D } from "three";
 
 import { elements } from "@/astro/elements";
+import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { encounterWeight, isProbe, PROBE_RECORDS } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
@@ -85,15 +86,18 @@ const anchorPosition = new Vector3();
  * the Sun plus the Sun's radius, keeping the Sun in view; that distance has no constant stand-in
  * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame. A probe does the same, except
  * that during a launch or flyby (encounterWeight > 0) it frames its distance to that planet plus
- * the planet's radius, so the planet stays in view instead of the Sun.
+ * the planet's radius, so the planet stays in view instead of the Sun. A Lagrange-point spacecraft
+ * always frames Earth that way.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
-  if (isSmallBody(focus) || isProbe(focus)) {
+  if (isSmallBody(focus) || isProbe(focus) || isLagrangeCraft(focus)) {
     const { jd } = useStore.getState();
     const encounter = isProbe(focus)
       ? PROBE_RECORDS[focus].encounters.find((candidate) => encounterWeight(candidate, jd) > 0)
       : undefined;
-    const anchor = scene.getObjectByName(encounter?.planet ?? "sun");
+    const anchor = scene.getObjectByName(
+      isLagrangeCraft(focus) ? "earth" : (encounter?.planet ?? "sun"),
+    );
     if (!(anchor instanceof Mesh)) return { radius: 0, surface: 0 };
 
     const distance = object

@@ -5,12 +5,14 @@ import {
   locate,
   parseHeader,
 } from "@/astro/ephemeris";
+import { LAGRANGE_CENTER, LAGRANGE_RECORDS, lagrangeCraft } from "@/astro/lagrange";
 import { moons, MOON_CENTER } from "@/astro/moons";
 import { ENCOUNTER_CENTER, PROBE_CENTER, PROBE_RECORDS, probes } from "@/astro/probes";
 import { SMALL_BODY_CENTER, smallBodies } from "@/astro/smallBodies";
 
 import type { EphemerisHeader } from "@/astro/ephemeris";
 import type { Position } from "@/astro/kepler";
+import type { LagrangeCraft } from "@/astro/lagrange";
 import type { Moon } from "@/astro/moons";
 import type { Probe } from "@/astro/probes";
 import type { SmallBody } from "@/astro/smallBodies";
@@ -143,3 +145,19 @@ export const PROBE_SAMPLERS = Object.fromEntries(
     return [probe, { cruise: createSampler(probe, PROBE_CENTER), encounters }];
   }),
 ) as Record<Probe, ProbeSamplers>;
+
+/**
+ * One sampler per Lagrange-point spacecraft, relative to the Earth–Moon barycenter: the launch's
+ * fine layer where it has a sample, else its coarse layer, else the main track. All three share
+ * that center, so the switch needs no blend. Shared by the scene and the info panel.
+ */
+export const LAGRANGE_SAMPLERS = Object.fromEntries(
+  lagrangeCraft.map((craft): [LagrangeCraft, Sampler] => {
+    const layers = LAGRANGE_RECORDS[craft].encounters.flatMap(({ planet }) => [
+      createSampler(`${craft}-${planet}-fine`, ENCOUNTER_CENTER[planet]),
+      createSampler(`${craft}-${planet}`, ENCOUNTER_CENTER[planet]),
+    ]);
+    layers.push(createSampler(craft, LAGRANGE_CENTER));
+    return [craft, (jd, out, velocity) => layers.some((layer) => layer(jd, out, velocity))];
+  }),
+) as Record<LagrangeCraft, Sampler>;

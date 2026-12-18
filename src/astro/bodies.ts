@@ -1,20 +1,29 @@
 import { planets } from "./elements";
+import { lagrangeCraft } from "./lagrange";
 import { moons } from "./moons";
 import { probes } from "./probes";
 import { smallBodies } from "./smallBodies";
 
 import type { Planet } from "./elements";
+import type { LagrangeCraft } from "./lagrange";
 import type { Moon } from "./moons";
 import type { Probe } from "./probes";
 import type { SmallBody } from "./smallBodies";
 
 /**
- * Every body the scene draws: the Sun, the planets outward, the moons, the small bodies, then the
- * probes.
+ * Every body the scene draws: the Sun, the planets outward, the moons, the small bodies, the
+ * probes, then the Lagrange-point spacecraft.
  */
-export type Body = "sun" | Planet | Moon | SmallBody | Probe;
+export type Body = "sun" | Planet | Moon | SmallBody | Probe | LagrangeCraft;
 
-export const bodies: readonly Body[] = ["sun", ...planets, ...moons, ...smallBodies, ...probes];
+export const bodies: readonly Body[] = [
+  "sun",
+  ...planets,
+  ...moons,
+  ...smallBodies,
+  ...probes,
+  ...lagrangeCraft,
+];
 
 // Mean radii (km), NASA Planetary Fact Sheet
 export const SUN_RADIUS_KM = 695_700;

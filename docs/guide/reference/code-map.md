@@ -12,6 +12,7 @@
       {/* group rotation [-π/2, 0, 0]：黃道座標轉 Y-up */}
       <Sun /> {/* 依 IAU 極軸傾斜與自轉 */}
       <Planet id="earth" /> {/* ×8，place() 寫位置與自轉；材質包 Suspense；土星換材質、掛環 */}
+      {/* 地球的 Planet 另掛 <LagrangeCraft />：L1、L2 太空船，與月球同倍率 k */}
       <OrbitLine id="earth" /> {/* ×8，drei <Line>，頂點以行星為原點 */}
       <SmallBodies /> {/* 穀神星、哈雷、冥王星的光點，日心位置來自星曆 */}
       <ProbePaths /> {/* 探測器已走過的路徑，畫在最上層，頂點相對探測器附近的錨點 */}
@@ -54,7 +55,7 @@ src/
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
-            visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx
+            visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
   styles/   global.css

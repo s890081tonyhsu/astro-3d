@@ -22,6 +22,10 @@ export const BODY_NAME: Record<Body, string> = {
   voyager2: "航海家2號",
   voyager1: "航海家1號",
   newHorizons: "新視野號",
+  soho: "太陽和太陽圈探測器",
+  jwst: "詹姆斯·韋伯太空望遠鏡",
+  euclid: "歐幾里得太空望遠鏡",
+  roman: "南希·格蕾絲·羅曼太空望遠鏡",
 };
 
 /** Traditional Chinese Wikipedia article; each display name is also its article title. */

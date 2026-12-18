@@ -44,3 +44,8 @@ export const LAGRANGE_RECORDS: Record<LagrangeCraft, ProbeRecord> = {
     encounters: [{ kind: "launch", planet: "earth", jd: 2461282.999412 }],
   },
 };
+
+/** Narrows a body id to a Lagrange-point spacecraft. */
+export function isLagrangeCraft(body: string): body is LagrangeCraft {
+  return (lagrangeCraft as readonly string[]).includes(body);
+}
