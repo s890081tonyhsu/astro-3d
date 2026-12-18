@@ -24,7 +24,8 @@ pnpm ephemeris io voyager1
 
 - 衛星與小天體：編輯 `scripts/fetch-ephemeris.ts` 的 `BODIES`，每筆是 Horizons 指令、中心與步長。
 - 探測器：編輯 `src/astro/probes.ts` 的 `PROBE_RECORDS`。`scripts/probeTracks.ts` 會把每個探測器展開成資料段，步長是同一個檔案裡的 `CRUISE_STEP`、`COARSE_STEP`、`FINE_STEP`。
-- 步長怎麼選，見各天體的說明：[衛星](../explanation/moons.md)、[小天體](../explanation/small-bodies.md)、[探測器](../explanation/probes.md)。
+- 拉格朗日點的太空船：編輯 `src/astro/lagrange.ts` 的 `LAGRANGE_RECORDS`。資料段同樣由 `probeTracks` 展開，主段相對地月質心、每 `LAGRANGE_STEP` 天。
+- 步長怎麼選，見各天體的說明：[衛星](../explanation/moons.md)、[小天體](../explanation/small-bodies.md)、[探測器](../explanation/probes.md)、[拉格朗日點的太空船](../explanation/lagrange.md)。
 
 ## 確認結果
 

@@ -48,7 +48,7 @@
 src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
-            moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts  probes.ts
+            moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts  probes.ts  lagrange.ts
   state/    store.ts  shareUrl.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx

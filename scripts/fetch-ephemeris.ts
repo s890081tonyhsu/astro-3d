@@ -6,7 +6,13 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 
-import { probes } from "../src/astro/probes.ts";
+import {
+  LAGRANGE_CENTER,
+  LAGRANGE_RECORDS,
+  LAGRANGE_STEP,
+  lagrangeCraft,
+} from "../src/astro/lagrange.ts";
+import { CRUISE_STEP, PROBE_CENTER, PROBE_RECORDS, probes } from "../src/astro/probes.ts";
 import {
   EPHEMERIS_START_JD,
   EPHEMERIS_STOP_JD,
@@ -56,7 +62,12 @@ const TRACKS: Track[] = [
     start: EPHEMERIS_START_JD,
     stop: EPHEMERIS_STOP_JD,
   })),
-  ...probes.flatMap(probeTracks),
+  ...probes.flatMap((probe) =>
+    probeTracks(probe, PROBE_RECORDS[probe], { center: PROBE_CENTER, step: CRUISE_STEP }),
+  ),
+  ...lagrangeCraft.flatMap((craft) =>
+    probeTracks(craft, LAGRANGE_RECORDS[craft], { center: LAGRANGE_CENTER, step: LAGRANGE_STEP }),
+  ),
 ];
 
 /** The command for the file starting at `startJd`; throws if a solution starts mid-file. */

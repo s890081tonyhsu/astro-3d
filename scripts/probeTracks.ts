@@ -1,36 +1,40 @@
-// Pure: turns a probe's record into the ephemeris tracks scripts/fetch-ephemeris.ts fetches.
+// Pure: turns a probe's or a Lagrange-point spacecraft's record into the ephemeris tracks
+// scripts/fetch-ephemeris.ts fetches.
 
 import {
   COARSE_STEP,
-  CRUISE_STEP,
   ENCOUNTER_CENTER,
   ENCOUNTER_DAYS,
   FINE_DAYS,
   FINE_STEP,
-  PROBE_CENTER,
-  PROBE_RECORDS,
 } from "../src/astro/probes.ts";
 import { alignRange } from "./horizonsVectors.ts";
 
-import type { Probe } from "../src/astro/probes.ts";
+import type { ProbeRecord } from "../src/astro/probes.ts";
 import type { Track } from "./horizonsVectors.ts";
 
+/** Horizons CENTER and step (days) of the track that spans a record's whole data. */
+export type CruiseTrack = { center: string; step: number };
+
 /**
- * The probe's tracks, each on its step's grid from EPHEMERIS_START_JD and inside the probe's data:
- * - `<probe>`: heliocentric (PROBE_CENTER) cruise, CRUISE_STEP, from `first` to `last`.
+ * The tracks of `record`, named after `probe`, each on its step's grid from EPHEMERIS_START_JD
+ * and inside the data:
+ * - `<probe>`: the cruise, relative to `cruise.center` at `cruise.step`, from `first` to `last`.
+ *   Heliocentric every CRUISE_STEP for a probe; Earth–Moon barycentric every LAGRANGE_STEP for a
+ *   Lagrange-point spacecraft.
  * - per encounter, relative to ENCOUNTER_CENTER[planet]: `<probe>-<planet>` at COARSE_STEP over
  *   ENCOUNTER_DAYS, and `<probe>-<planet>-fine` at FINE_STEP over FINE_DAYS. A launch reaches after
  *   its `jd`, a flyby either side of it.
  */
-export function probeTracks(probe: Probe): Track[] {
-  const { command, first, last, encounters } = PROBE_RECORDS[probe];
+export function probeTracks(probe: string, record: ProbeRecord, cruise: CruiseTrack): Track[] {
+  const { command, first, last, encounters } = record;
 
-  const cruiseRange = alignRange(first, last, CRUISE_STEP);
+  const cruiseRange = alignRange(first, last, cruise.step);
   const cruiseTrack: Track = {
     name: probe,
     command,
-    center: PROBE_CENTER,
-    step: CRUISE_STEP,
+    center: cruise.center,
+    step: cruise.step,
     start: cruiseRange.start,
     stop: cruiseRange.stop,
   };
