@@ -2,13 +2,13 @@
 
 行星用 JPL 公布的克卜勒近似根數在前端即時算位置，不需網路；衛星、小天體與探測器由建置腳本預先向 Horizons 抓狀態向量，存成靜態檔案。
 
-| 來源                                                                         | 用途                                      | 格式與取得方式                                          | 精度與限制                                                   |
-| ---------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
-| [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html)         | 八大行星位置與軌道線                      | 根數表抄進 `src/data/elements.ts`，前端計算             | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
-| [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)               | 衛星、小天體、探測器；行星位置測試的基準  | `EPHEM_TYPE=VECTORS`，腳本預先抓取，二進位檔提交進 repo | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段                  |
-| [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley）           | 建置腳本呼叫                                            | —                                                            |
-| [Solar System Scope](https://www.solarsystemscope.com/textures/)             | 行星與太陽貼圖（2K）                      | 放 `public/textures`，出處見 `CREDITS.md`               | CC BY 4.0，需標示來源；色彩略加飽和                          |
-| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 探測器 GLB 模型（未使用：探測器畫成光點） | 下載後放 `public/models`                                | 遵守 NASA 媒體使用準則                                       |
+| 來源                                                                         | 用途                                              | 格式與取得方式                                          | 精度與限制                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| [JPL 行星近似位置](https://ssd.jpl.nasa.gov/planets/approx_pos.html)         | 八大行星位置與軌道線                              | 根數表抄進 `src/data/elements.ts`，前端計算             | 1800–2050 年有效；誤差例：火星約 25,000 km、土星約 150 萬 km |
+| [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)               | 衛星、小天體、探測器；行星位置測試的基準          | `EPHEM_TYPE=VECTORS`，腳本預先抓取，二進位檔提交進 repo | 高精度；回傳文字需解析 `$$SOE`…`$$EOE` 區段                  |
+| [Horizons Lookup API](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html) | 查天體 ID（如 Apophis、Halley）                   | 建置腳本呼叫                                            | —                                                            |
+| [Solar System Scope](https://www.solarsystemscope.com/textures/)             | 行星與太陽貼圖（2K）                              | 放 `public/textures`，出處見 `CREDITS.md`               | CC BY 4.0，需標示來源；色彩略加飽和                          |
+| [NASA 3D Resources](https://science.nasa.gov/3d-resources/)                  | 探測器 GLB 模型（未使用；聚焦後換成模型，待評估） | 下載後放 `public/models`                                | 遵守 NASA 媒體使用準則                                       |
 
 **Horizons 預抓管線**
 
