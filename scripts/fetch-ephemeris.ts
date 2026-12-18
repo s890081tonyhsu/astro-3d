@@ -24,7 +24,7 @@ const OUT = new URL("../public/ephemeris/", import.meta.url);
 const CHUNK_DAYS = 3652;
 
 // Moon centers are system barycenters, matching what the approximate planet elements describe;
-// small bodies are heliocentric. Steps come from the step experiments in plan.md.
+// small bodies are heliocentric. Steps come from the step experiments in docs/guide/explanation/.
 const BODIES = {
   moon: { command: "301", center: "500@3", step: 1 },
   io: { command: "501", center: "500@5", step: 0.125 },

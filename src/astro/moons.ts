@@ -38,7 +38,7 @@ export const MOON_SEMI_MAJOR_KM: Record<Moon, number> = {
 /**
  * Planet/moon mass ratio for moons heavy enough to pull their planet visibly off the barycenter:
  * the planet sits at −r / ratio, r being the moon's offset. Earth/Moon is EMRAT from JPL DE430.
- * Jupiter is left out: its moons move it at most 219 km from the barycenter (plan.md).
+ * Jupiter is left out: its moons move it at most 219 km from the barycenter (docs/guide/explanation/moons.md).
  */
 export const PLANET_MOON_MASS_RATIO: Partial<Record<Moon, number>> = { moon: 81.30056907 };
 

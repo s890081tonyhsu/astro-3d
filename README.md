@@ -2,9 +2,9 @@
 
 線上展示：<https://s890081tonyhsu.github.io/astro-3d/>
 
-![聚焦土星：環在土星上的陰影與土星在環上的陰影](docs/screenshot.png)
+![聚焦土星：環在土星上的陰影與土星在環上的陰影](docs/assets/screenshot.png)
 
-瀏覽器中可互動的太陽系 3D 投影（React Three Fiber）。設計與里程碑見 [plan.md](plan.md)。
+瀏覽器中可互動的太陽系 3D 投影（React Three Fiber）。設計與里程碑見 [docs/](docs/README.md)。
 
 ## 開發
 
@@ -37,7 +37,7 @@ public/
   textures/         行星貼圖（Solar System Scope，CC BY 4.0，見 CREDITS.md）
 ```
 
-完整清單與設計見 [plan.md](plan.md)。
+完整清單見[程式地圖](docs/guide/reference/code-map.md)。
 
 ## 部署
 

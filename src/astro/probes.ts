@@ -33,7 +33,7 @@ export const ENCOUNTER_DAYS = 30;
 export const FINE_DAYS = 1;
 
 /**
- * Steps (days) from the step experiments in plan.md: the cruise, then an encounter's two layers.
+ * Steps (days) from the step experiments in docs/guide/explanation/probes.md: the cruise, then an encounter's two layers.
  * scripts/probeTracks.ts fetches at them; the scene's paths put their points at them.
  */
 export const CRUISE_STEP = 5;

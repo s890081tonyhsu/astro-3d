@@ -20,7 +20,7 @@ const BODIES = {
   neptune: "8",
 } as const;
 
-// 2000-01-01, 2026-12-05, 2050-01-01 at 00:00 TDB (plan.md acceptance dates).
+// 2000-01-01, 2026-12-05, 2050-01-01 at 00:00 TDB (docs/project/acceptance.md dates).
 const EPOCHS_JD_TDB = [2451544.5, 2461379.5, 2469807.5];
 
 type Vec3 = [number, number, number];
