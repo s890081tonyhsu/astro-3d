@@ -7,6 +7,7 @@ import { lagrangeCraft } from "@/astro/lagrange";
 import { BodyPoint } from "@/scene/BodyPoint";
 import { LAGRANGE_SAMPLERS } from "@/scene/ephemerisCache";
 import { LagrangeTrails } from "@/scene/LagrangeTrails";
+import { isShown } from "@/state/display";
 import { useStore } from "@/state/store";
 
 import type { Position } from "@/astro/kepler";
@@ -34,12 +35,12 @@ export function LagrangeCraft({ scale, visible }: Props) {
   useFrame(() => {
     if (!visible) return;
 
-    const { jd } = useStore.getState();
+    const { jd, shown, focus } = useStore.getState();
     for (const [index, id] of lagrangeCraft.entries()) {
       const point = points.current[index];
       if (!point) continue;
 
-      point.visible = LAGRANGE_SAMPLERS[id](jd, offset);
+      point.visible = isShown(id, "point", shown, focus) && LAGRANGE_SAMPLERS[id](jd, offset);
       point.position.set(kmToWorld(offset[0]), kmToWorld(offset[1]), kmToWorld(offset[2]));
     }
   });

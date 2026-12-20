@@ -1,4 +1,5 @@
 import type { Body } from "@/astro/bodies";
+import type { LabelLength } from "@/state/display";
 
 /** Display names. Ids stay the keys everywhere else; to translate, swap this for one map per locale. */
 export const BODY_NAME: Record<Body, string> = {
@@ -27,6 +28,19 @@ export const BODY_NAME: Record<Body, string> = {
   euclid: "歐幾里得太空望遠鏡",
   roman: "南希·格蕾絲·羅曼太空望遠鏡",
 };
+
+/** Labels' short names, for the bodies whose article title crowds the view. */
+const SHORT_NAME: Partial<Record<Body, string>> = {
+  soho: "SOHO",
+  jwst: "韋伯",
+  euclid: "歐幾里得",
+  roman: "羅曼",
+};
+
+/** A body's label text: its short name where one exists, if asked for; else its full name. */
+export function labelName(body: Body, length: LabelLength): string {
+  return (length === "short" && SHORT_NAME[body]) || BODY_NAME[body];
+}
 
 /** Traditional Chinese Wikipedia article; each display name is also its article title. */
 export function wikiUrl(body: Body): string {

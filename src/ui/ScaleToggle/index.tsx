@@ -11,16 +11,12 @@ const ILLUSTRATIVE_NOTICE = "非真實比例";
 
 const setScaleMode = (mode: ScaleMode) => useStore.getState().setScale(mode);
 
-type Props = {
-  className?: string;
-};
-
 /** Switches the scale mode and, in illustrative mode, says the sizes are not true to scale. */
-export function ScaleToggle({ className }: Props) {
+export function ScaleToggle() {
   const scaleMode = useStore((store) => store.scale);
 
   return (
-    <div className={className}>
+    <>
       {scaleMode === "illustrative" && <p>{ILLUSTRATIVE_NOTICE}</p>}
       <div role="group" aria-label="scale mode">
         {SCALE_MODES.map((mode) => (
@@ -34,6 +30,6 @@ export function ScaleToggle({ className }: Props) {
           </button>
         ))}
       </div>
-    </div>
+    </>
   );
 }

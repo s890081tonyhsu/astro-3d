@@ -3,9 +3,11 @@ import { create } from "zustand";
 import { bodies } from "@/astro/bodies";
 import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { assertJulianDate, dateToJd } from "@/astro/time";
+import { DISPLAY_LAYERS } from "@/state/display";
 
 import type { Body } from "@/astro/bodies";
 import type { JulianDate } from "@/astro/time";
+import type { DisplayLayer, LabelLength, Shown } from "@/state/display";
 
 export type FocusTarget = Body | "overview";
 
@@ -30,6 +32,10 @@ type State = {
   setFocus: (focus: FocusTarget) => void;
   scale: ScaleMode;
   setScale: (scale: ScaleMode) => void;
+  labelLength: LabelLength;
+  setLabelLength: (labelLength: LabelLength) => void;
+  shown: Shown;
+  toggleLayer: (layer: DisplayLayer) => void;
 };
 
 export const MAX_FRAME_SECONDS = 0.1;
@@ -60,4 +66,8 @@ export const useStore = create<State>()((set) => ({
   setFocus: (focus) => set({ focus }),
   scale: "illustrative",
   setScale: (scale) => set({ scale }),
+  labelLength: "short",
+  setLabelLength: (labelLength) => set({ labelLength }),
+  shown: Object.fromEntries(DISPLAY_LAYERS.map((layer) => [layer, true])) as Shown,
+  toggleLayer: (layer) => set((s) => ({ shown: { ...s.shown, [layer]: !s.shown[layer] } })),
 }));

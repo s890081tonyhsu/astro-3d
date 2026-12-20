@@ -1,6 +1,6 @@
 import { bodies } from "@/astro/bodies";
 import { useStore } from "@/state/store";
-import { BODY_NAME } from "@/ui/bodyNames";
+import { labelName } from "@/ui/bodyNames";
 
 import type { Body } from "@/astro/bodies";
 
@@ -14,9 +14,12 @@ const focusOn = (id: Body) => useStore.getState().setFocus(id);
 
 /**
  * Body names as plain DOM over the canvas, so any script renders with system fonts. They render
- * once; `<LabelTracker>` inside the Canvas moves them every frame.
+ * again only when the label length changes; `<LabelTracker>` inside the Canvas moves them every
+ * frame.
  */
 export function Labels({ className }: Props) {
+  const labelLength = useStore((state) => state.labelLength);
+
   return (
     <div className={className}>
       {bodies.map((id) => (
@@ -32,7 +35,7 @@ export function Labels({ className }: Props) {
           }}
           onClick={() => focusOn(id)}
         >
-          {BODY_NAME[id]}
+          {labelName(id, labelLength)}
         </button>
       ))}
     </div>

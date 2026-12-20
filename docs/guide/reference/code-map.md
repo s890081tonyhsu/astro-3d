@@ -25,7 +25,9 @@
   </Canvas>
   <Labels /> {/* 每個天體一個 DOM 按鈕（`bodies`），在 Canvas 外 */}
   <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結 */}
-  <Timeline /> <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
+  <Timeline />
+  <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
+  <DisplayOptions /> {/* 標籤長短與隱藏元素，與 ScaleToggle 同一張卡片 */}
   <ShareButton /> {/* 複製目前日期、聚焦、比例的連結 */}
   <Credits /> {/* 貼圖的 CC BY 4.0 出處 */}
 </App>
@@ -50,7 +52,7 @@ src/
   App.tsx  main.tsx
   astro/    constants.ts  time.ts  elements.ts  kepler.ts  bodies.ts  poles.ts  frames.ts  hermite.ts
             moons.ts  smallBodies.ts  ephemeris.ts  osculating.ts  probes.ts  lagrange.ts
-  state/    store.ts  shareUrl.ts
+  state/    store.ts  shareUrl.ts  display.ts
   scene/    SolarSystemRoot.tsx  Sun.tsx  Planet.tsx  SaturnMaterial.tsx  SaturnRing.tsx  OrbitLine.tsx
             CameraRig.tsx  DiagonalFov.tsx  LabelTracker.tsx  TimeTicker.tsx
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
@@ -58,7 +60,8 @@ src/
             visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
             LagrangeTrails.tsx  trailReach.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
-  ui/       Labels/  Timeline/  ScaleToggle/  ShareButton/  Credits/  InfoPanel/  bodyNames.ts
+  ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  ShareButton/  Credits/  InfoPanel/
+            bodyNames.ts
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts  probeTracks.ts
 .github/workflows/  deploy.yml
@@ -67,7 +70,7 @@ tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.t
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
             ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts
-            probeTracks.test.ts  probes.test.ts  probePosition.test.ts  fixtures/
+            probeTracks.test.ts  probes.test.ts  probePosition.test.ts  display.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見[Horizons 預抓管線](data.md)）；座標系轉換放進現有的 `astro/frames.ts`。

@@ -3,6 +3,8 @@ import { Vector3 } from "three";
 
 import { MIN_PIXEL_RADIUS } from "@/scene/constants";
 import { isRendered } from "@/scene/visibility";
+import { isShown } from "@/state/display";
+import { useStore } from "@/state/store";
 import { labelElements } from "@/ui/Labels/elements";
 
 /** Scratch vector, reused every frame. */
@@ -24,14 +26,16 @@ export function LabelTracker() {
   useFrame(({ camera, size }) => {
     // CameraRig moved the camera this frame; the renderer only refreshes its matrices at render.
     camera.updateMatrixWorld();
+    const { shown, focus } = useStore.getState();
 
     for (const [id, element] of labelElements) {
       const body = scene.getObjectByName(id);
       if (!body) continue;
 
       body.getWorldPosition(projected).project(camera);
-      // A moon's label follows its point: hidden with its system, or before its data loads.
-      if (!isRendered(body) || projected.z > 1) {
+      // A label follows its point: hidden with a moon's system, before its data loads, or by a
+      // toggle. The labels toggle hides it on its own.
+      if (!isRendered(body) || projected.z > 1 || !isShown(id, "label", shown, focus)) {
         element.style.visibility = "hidden";
         continue;
       }

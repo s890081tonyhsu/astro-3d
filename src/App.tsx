@@ -19,6 +19,7 @@ import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { FOCUS_TARGETS, useStore } from "@/state/store";
 import { Credits } from "@/ui/Credits";
+import { DisplayOptions } from "@/ui/DisplayOptions";
 import { InfoPanel } from "@/ui/InfoPanel";
 import { Labels } from "@/ui/Labels";
 import { ScaleToggle } from "@/ui/ScaleToggle";
@@ -102,7 +103,10 @@ export default function App() {
       <Labels className="ui-labels" />
       <InfoPanel className="ui-info" />
       <Timeline className="ui-timeline" />
-      <ScaleToggle className="ui-scale" />
+      <div className="ui-scale">
+        <ScaleToggle />
+        <DisplayOptions />
+      </div>
       <ShareButton className="ui-share" />
       <Credits className="ui-credits" />
     </>

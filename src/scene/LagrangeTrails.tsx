@@ -11,10 +11,12 @@ import { getPlanetPosition } from "@/astro/kepler";
 import { LAGRANGE_STEP, lagrangeCraft } from "@/astro/lagrange";
 import { assertJulianDate } from "@/astro/time";
 import { LAGRANGE_SAMPLERS, loadCount } from "@/scene/ephemerisCache";
+import { isShown } from "@/state/display";
 import { useStore } from "@/state/store";
 
 import type { Position } from "@/astro/kepler";
 import type { LagrangeCraft } from "@/astro/lagrange";
+import type { JulianDate } from "@/astro/time";
 
 import { FOCUS_TRACK_COLOR, PROBE_PATH_COLOR } from "./constants";
 import { TRAIL_REACH_KM } from "./trailReach";
@@ -37,6 +39,39 @@ const offset: Position = [0, 0, 0];
 const head: Position = [0, 0, 0];
 
 /**
+ * Writes `craft`'s trail at `jd` into `attr` and its reach into TRAIL_REACH_KM; returns how many
+ * points it has.
+ */
+function draw(craft: LagrangeCraft, jd: JulianDate, attr: InterleavedBufferAttribute): number {
+  const array = attr.data.array;
+  let count = 0;
+  let reach = 0;
+  for (; count < TRAIL_POINTS; count++) {
+    const t = jd - count * LAGRANGE_STEP;
+    assertJulianDate(t);
+    if (!LAGRANGE_SAMPLERS[craft](t, offset)) break;
+
+    toRotatingFrame(offset, getPlanetPosition("earth", t), offset);
+    if (count === 0) [head[0], head[1], head[2]] = offset;
+    reach = Math.max(
+      reach,
+      Math.hypot(offset[0] - head[0], offset[1] - head[1], offset[2] - head[2]),
+    );
+
+    // Point `count` starts segment `count` and ends the one before it.
+    for (let axis = 0; axis < 3; axis++) {
+      const value = kmToWorld(offset[axis]);
+      if (count + 1 < TRAIL_POINTS) array[count * SEGMENT_FLOATS + axis] = value;
+      if (count > 0) array[(count - 1) * SEGMENT_FLOATS + 3 + axis] = value;
+    }
+  }
+
+  TRAIL_REACH_KM[craft] = reach;
+  attr.data.needsUpdate = true;
+  return count;
+}
+
+/**
  * One spacecraft's trail in the Sun–Earth rotating frame: from now back TRAIL_DAYS, each point
  * turned into the rotating frame of its own moment. It stops at the first point without a sample
  * (before launch, or while a file loads), so it never cuts across a gap. Redrawn only when the time
@@ -44,7 +79,7 @@ const head: Position = [0, 0, 0];
  */
 function LagrangeTrail({ craft, visible }: { craft: LagrangeCraft; visible: boolean }) {
   const ref = useRef<ComponentRef<typeof Line>>(null);
-  const drawn = useRef({ jd: Number.NaN, loads: -1 });
+  const drawn = useRef({ jd: Number.NaN, loads: -1, points: 0 });
   const focused = useStore((state) => state.focus === craft);
 
   useFrame(() => {
@@ -52,39 +87,15 @@ function LagrangeTrail({ craft, visible }: { craft: LagrangeCraft; visible: bool
     const attr = line?.geometry.attributes.instanceStart;
     if (!visible || !line || !(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd } = useStore.getState();
+    const { jd, shown, focus } = useStore.getState();
     const loads = loadCount();
-    if (drawn.current.jd === jd && drawn.current.loads === loads) return;
-    drawn.current.jd = jd;
-    drawn.current.loads = loads;
-
-    const array = attr.data.array;
-    let count = 0;
-    let reach = 0;
-    for (; count < TRAIL_POINTS; count++) {
-      const t = jd - count * LAGRANGE_STEP;
-      assertJulianDate(t);
-      if (!LAGRANGE_SAMPLERS[craft](t, offset)) break;
-
-      toRotatingFrame(offset, getPlanetPosition("earth", t), offset);
-      if (count === 0) [head[0], head[1], head[2]] = offset;
-      reach = Math.max(
-        reach,
-        Math.hypot(offset[0] - head[0], offset[1] - head[1], offset[2] - head[2]),
-      );
-
-      // Point `count` starts segment `count` and ends the one before it.
-      for (let axis = 0; axis < 3; axis++) {
-        const value = kmToWorld(offset[axis]);
-        if (count + 1 < TRAIL_POINTS) array[count * SEGMENT_FLOATS + axis] = value;
-        if (count > 0) array[(count - 1) * SEGMENT_FLOATS + 3 + axis] = value;
-      }
+    if (drawn.current.jd !== jd || drawn.current.loads !== loads) {
+      const points = draw(craft, jd, attr);
+      drawn.current = { jd, loads, points };
+      line.geometry.instanceCount = Math.max(points - 1, 0);
     }
-
-    TRAIL_REACH_KM[craft] = reach;
-    attr.data.needsUpdate = true;
-    line.geometry.instanceCount = Math.max(count - 1, 0);
-    line.visible = count > 1;
+    // Drawn even while toggled off, so the reach is ready for the camera once the craft is focused.
+    line.visible = drawn.current.points > 1 && isShown(craft, "track", shown, focus);
   });
 
   return (

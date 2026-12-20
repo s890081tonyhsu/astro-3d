@@ -9,6 +9,7 @@ import { getElementsAt, orbitPointsOf } from "@/astro/kepler";
 import { GM_SUN_KM3_PER_DAY2, stateToElement } from "@/astro/osculating";
 import { isSmallBody } from "@/astro/smallBodies";
 import { SMALL_BODY_SAMPLERS } from "@/scene/ephemerisCache";
+import { isShown } from "@/state/display";
 import { useStore } from "@/state/store";
 
 import type { Element, Planet } from "@/astro/elements";
@@ -50,8 +51,8 @@ export function OrbitLine({ id }: Props) {
     const attr = ref.current.geometry.attributes.instanceStart;
     if (!(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd } = useStore.getState();
-    const element = orbitElement(id, jd);
+    const { jd, shown, focus } = useStore.getState();
+    const element = isShown(id, "track", shown, focus) ? orbitElement(id, jd) : null;
     ref.current.visible = element !== null;
     if (!element) return;
 

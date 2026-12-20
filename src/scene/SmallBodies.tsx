@@ -6,6 +6,7 @@ import type { Object3D } from "three";
 import { smallBodies } from "@/astro/smallBodies";
 import { BodyPoint } from "@/scene/BodyPoint";
 import { SMALL_BODY_SAMPLERS } from "@/scene/ephemerisCache";
+import { isShown } from "@/state/display";
 import { useStore } from "@/state/store";
 
 import type { Position } from "@/astro/kepler";
@@ -20,12 +21,12 @@ export function SmallBodies() {
   const points = useRef<(Object3D | null)[]>([]);
 
   useFrame(() => {
-    const { jd } = useStore.getState();
+    const { jd, shown, focus } = useStore.getState();
     for (const [index, id] of smallBodies.entries()) {
       const point = points.current[index];
       if (!point) continue;
 
-      point.visible = SMALL_BODY_SAMPLERS[id](jd, position);
+      point.visible = isShown(id, "point", shown, focus) && SMALL_BODY_SAMPLERS[id](jd, position);
       point.position.set(kmToWorld(position[0]), kmToWorld(position[1]), kmToWorld(position[2]));
     }
   });

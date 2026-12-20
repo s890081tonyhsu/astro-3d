@@ -10,6 +10,7 @@ import { pathTimes, PROBE_RECORDS, probes } from "@/astro/probes";
 import { assertJulianDate } from "@/astro/time";
 import { PROBE_SAMPLERS, subscribeLoads } from "@/scene/ephemerisCache";
 import { sampleProbe } from "@/scene/probePosition";
+import { isShown } from "@/state/display";
 import { useStore } from "@/state/store";
 
 import type { Position } from "@/astro/kepler";
@@ -99,14 +100,17 @@ function ProbePath({ probe }: { probe: Probe }) {
     const attr = line?.geometry.attributes.instanceStart;
     if (!line || !(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd } = useStore.getState();
+    const { jd, shown, focus } = useStore.getState();
     const { ready } = POINTS[probe];
     const passed = passedCount(times, jd);
     // Until the points up to now are sampled, the path stops at the last one: a segment from it
     // to the head would cut straight across the years still loading.
     const reachesHead = passed <= ready;
     const count = reachesHead ? passed : ready - 1;
-    line.visible = count > 0 && sampleProbe(PROBE_SAMPLERS[probe], jd, head);
+    line.visible =
+      count > 0 &&
+      isShown(probe, "track", shown, focus) &&
+      sampleProbe(PROBE_SAMPLERS[probe], jd, head);
     if (!line.visible) return;
 
     const previous = anchor.current;
