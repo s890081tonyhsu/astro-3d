@@ -28,3 +28,24 @@ export function toSpherical(position: Position): Spherical {
 
   return { lon, lat, r };
 }
+
+/**
+ * Writes `offset`, a position relative to the Earth–Moon barycenter, into `out` in the Sun–Earth
+ * rotating frame of that moment: turned about the ecliptic pole by −λ, λ being the ecliptic
+ * longitude of `barycenter`, the barycenter's heliocentric position at the same moment. So +x
+ * points away from the Sun, +y along Earth's motion, and z stays. Units are the caller's; only
+ * the direction of `barycenter` matters. `out` may be `offset`.
+ */
+export function toRotatingFrame(offset: Position, barycenter: Position, out: Position): void {
+  const lon = Math.atan2(barycenter[1], barycenter[0]);
+  const cos = Math.cos(lon);
+  const sin = Math.sin(lon);
+
+  const x = offset[0];
+  const y = offset[1];
+  const z = offset[2];
+
+  out[0] = x * cos + y * sin;
+  out[1] = -x * sin + y * cos;
+  out[2] = z;
+}

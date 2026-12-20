@@ -11,6 +11,7 @@ import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons
 import { encounterWeight, isProbe, PROBE_RECORDS } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
 import { focusDistance } from "@/scene/lens";
+import { TRAIL_REACH_KM } from "@/scene/trailReach";
 import { kmToWorld } from "@/scene/units";
 import { useStore } from "@/state/store";
 
@@ -87,9 +88,16 @@ const anchorPosition = new Vector3();
  * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame. A probe does the same, except
  * that during a launch or flyby (encounterWeight > 0) it frames its distance to that planet plus
  * the planet's radius, so the planet stays in view instead of the Sun. A Lagrange-point spacecraft
- * always frames Earth that way.
+ * frames its trail, so the halo orbit fills the view; until the trail has a second point (its data
+ * loads, or the spacecraft has just launched), it frames Earth the way a probe in a launch does.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
+  if (isLagrangeCraft(focus) && TRAIL_REACH_KM[focus] > 0) {
+    // Earth's moon-system scale k, the only scale above the spacecraft's point.
+    const k = object.parent?.getWorldScale(scratch).x ?? 1;
+    return { radius: kmToWorld(TRAIL_REACH_KM[focus]) * k, surface: 0 };
+  }
+
   if (isSmallBody(focus) || isProbe(focus) || isLagrangeCraft(focus)) {
     const { jd } = useStore.getState();
     const encounter = isProbe(focus)

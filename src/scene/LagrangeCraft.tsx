@@ -6,6 +6,7 @@ import type { Object3D } from "three";
 import { lagrangeCraft } from "@/astro/lagrange";
 import { BodyPoint } from "@/scene/BodyPoint";
 import { LAGRANGE_SAMPLERS } from "@/scene/ephemerisCache";
+import { LagrangeTrails } from "@/scene/LagrangeTrails";
 import { useStore } from "@/state/store";
 
 import type { Position } from "@/astro/kepler";
@@ -45,6 +46,7 @@ export function LagrangeCraft({ scale, visible }: Props) {
 
   return (
     <group scale={scale} visible={visible}>
+      <LagrangeTrails visible={visible} />
       {lagrangeCraft.map((id, index) => (
         <BodyPoint
           key={id}
