@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { bodies } from "@/astro/bodies";
 import { VALID_JD_MAX, VALID_JD_MIN } from "@/astro/elements";
 import { assertJulianDate, dateToJd } from "@/astro/time";
-import { DISPLAY_LAYERS } from "@/state/display";
 
 import type { Body } from "@/astro/bodies";
 import type { JulianDate } from "@/astro/time";
@@ -68,6 +67,7 @@ export const useStore = create<State>()((set) => ({
   setScale: (scale) => set({ scale }),
   labelLength: "short",
   setLabelLength: (labelLength) => set({ labelLength }),
-  shown: Object.fromEntries(DISPLAY_LAYERS.map((layer) => [layer, true])) as Shown,
+  // Probes start off: their paths cross the overview and draw the eye from the planets.
+  shown: { labels: true, tracks: true, probes: false, smallBodies: true },
   toggleLayer: (layer) => set((s) => ({ shown: { ...s.shown, [layer]: !s.shown[layer] } })),
 }));
