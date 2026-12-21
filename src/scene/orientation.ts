@@ -50,3 +50,38 @@ export function applySpin(target: Quaternion, tilt: Quaternion, wDeg: number): v
   spinScratch.setFromAxisAngle(LOCAL_Y_AXIS, wRad);
   target.multiplyQuaternions(tilt, spinScratch);
 }
+
+const w1 = new Vector3();
+const w2 = new Vector3();
+const w3 = new Vector3();
+const l3 = new Vector3();
+
+const worldMatrix = new Matrix4();
+const localMatrix = new Matrix4();
+
+/**
+ * Writes into `out` the rotation that points a model's local `axis` along `direction`, turned about
+ * that line so the model's local `up` leans as far toward `worldUp` as it can. All four are unit
+ * vectors; `up` is perpendicular to `axis`, and `direction` must not be parallel to `worldUp`. A
+ * spacecraft takes the direction its operations fix, such as an antenna toward Earth; the lean
+ * toward ecliptic north only stands in for the roll, which has no data.
+ */
+export function pointAlong(
+  axis: Vector3,
+  up: Vector3,
+  direction: Vector3,
+  worldUp: Vector3,
+  out: Quaternion,
+): Quaternion {
+  w1.copy(direction);
+  w2.copy(worldUp).addScaledVector(w1, -worldUp.dot(w1)).normalize();
+  w3.crossVectors(w1, w2);
+
+  l3.crossVectors(axis, up);
+
+  worldMatrix.makeBasis(w1, w2, w3);
+  localMatrix.makeBasis(axis, up, l3).transpose();
+
+  worldMatrix.multiply(localMatrix);
+  return out.setFromRotationMatrix(worldMatrix);
+}

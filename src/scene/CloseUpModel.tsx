@@ -7,8 +7,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { Camera, DirectionalLight, Group, Scene } from "three";
 
-import { cameraOffsetMeters, hasModel, MODEL_FILE, modelUrl } from "@/scene/closeUp";
+import { cameraOffsetMeters, hasModel, MODELS, modelUrl } from "@/scene/closeUp";
 import { AMBIENT_INTENSITY } from "@/scene/constants";
+import { pointAlong } from "@/scene/orientation";
 import { useStore } from "@/state/store";
 
 import type { ModelCraft } from "@/scene/closeUp";
@@ -26,8 +27,15 @@ const SUN_INTENSITY = 3;
 const NEAR = 0.1;
 const FAR = 1e5;
 
-/** Scratch world position of the spacecraft's point (au), reused every frame. */
+/** three.js +Y is ecliptic north (ECLIPTIC_TO_Y_UP). */
+const ECLIPTIC_NORTH = new Vector3(0, 1, 0);
+
+/** Scratch vectors reused every frame: world positions in au, then unit directions. */
 const craftPosition = new Vector3();
+const targetPosition = new Vector3();
+const direction = new Vector3();
+const localAxis = new Vector3();
+const localUp = new Vector3();
 
 function Model({ file }: { file: string }) {
   const gltf = useLoader(GLTFLoader, modelUrl(file), (loader) => {
@@ -43,6 +51,7 @@ type SceneProps = { craft: ModelCraft; mainScene: Scene; mainCamera: Camera };
  * It follows the spacecraft's point: hidden while the point is, such as before launch.
  */
 function CloseUpScene({ craft, mainScene, mainCamera }: SceneProps) {
+  const spec = MODELS[craft];
   const camera = useRef<PerspectiveCameraImpl>(null);
   const light = useRef<DirectionalLight>(null);
   const model = useRef<Group>(null);
@@ -63,6 +72,18 @@ function CloseUpScene({ craft, mainScene, mainCamera }: SceneProps) {
     }
     // The Sun sits at the world origin, so it lies along −craftPosition.
     light.current.position.copy(craftPosition).negate().normalize();
+
+    const earth = spec.pointsAt === "earth" ? mainScene.getObjectByName("earth") : undefined;
+    if (earth) earth.getWorldPosition(targetPosition);
+    else targetPosition.set(0, 0, 0);
+    direction.subVectors(targetPosition, craftPosition).normalize();
+    pointAlong(
+      localAxis.fromArray(spec.axis),
+      localUp.fromArray(spec.up),
+      direction,
+      ECLIPTIC_NORTH,
+      model.current.quaternion,
+    );
   }, 0.5);
 
   return (
@@ -70,9 +91,9 @@ function CloseUpScene({ craft, mainScene, mainCamera }: SceneProps) {
       <PerspectiveCamera makeDefault ref={camera} near={NEAR} far={FAR} />
       <ambientLight intensity={AMBIENT_INTENSITY} />
       <directionalLight ref={light} intensity={SUN_INTENSITY} />
-      <group ref={model}>
+      <group ref={model} scale={spec.metersPerUnit}>
         <Suspense fallback={null}>
-          <Model file={MODEL_FILE[craft]} />
+          <Model file={spec.file} />
         </Suspense>
       </group>
     </>

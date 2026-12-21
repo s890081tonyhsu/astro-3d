@@ -8,6 +8,7 @@ import {
   applySpin,
   bodyQuaternion,
   ECLIPTIC_TO_Y_UP,
+  pointAlong,
   STAR_MAP_ROTATION,
 } from "@/scene/orientation";
 
@@ -107,5 +108,60 @@ describe("STAR_MAP_ROTATION", () => {
     const inScene = applyEuler(equatorialToEcliptic([x, y, z]), ECLIPTIC_TO_Y_UP);
 
     expect(onMap.distanceTo(inScene)).toBeLessThanOrEqual(1e-6);
+  });
+});
+
+const VOYAGER_AXIS = new Vector3(0, 1, 0);
+const VOYAGER_UP = new Vector3(0, 0, 1);
+const WORLD_UP = new Vector3(0, 1, 0);
+
+describe("pointAlong", () => {
+  function expectVecClose(actual: Vector3, expected: Vector3, tol = 1e-6) {
+    expect(actual.distanceTo(expected)).toBeLessThanOrEqual(tol);
+  }
+
+  it("turns axis onto direction", () => {
+    const direction = new Vector3(0.4, -0.7, 0.58309518948453).normalize();
+    const out = new Quaternion();
+
+    pointAlong(VOYAGER_AXIS, VOYAGER_UP, direction, WORLD_UP, out);
+    const rotatedAxis = VOYAGER_AXIS.clone().applyQuaternion(out);
+    expectVecClose(rotatedAxis, direction);
+  });
+
+  it("leans up toward worldUp, perpendicular to direction", () => {
+    const direction = new Vector3(0.4, -0.7, 0.58309518948453).normalize();
+    const out = new Quaternion();
+
+    pointAlong(VOYAGER_AXIS, VOYAGER_UP, direction, WORLD_UP, out);
+
+    const rotatedUp = VOYAGER_UP.clone().applyQuaternion(out);
+    const expectedUp = WORLD_UP.clone()
+      .addScaledVector(direction, -WORLD_UP.dot(direction))
+      .normalize();
+
+    expect(Math.abs(rotatedUp.dot(direction))).toBeLessThanOrEqual(1e-6);
+    expectVecClose(rotatedUp, expectedUp);
+  });
+
+  it("gives the identity when axis and up already match direction and worldUp", () => {
+    const direction = new Vector3(1, 0, 0);
+    const worldUp = new Vector3(0, 1, 0);
+    const out = new Quaternion();
+
+    pointAlong(direction, worldUp, direction, worldUp, out);
+
+    const identity = new Quaternion();
+    expect(Math.abs(out.dot(identity))).toBeGreaterThanOrEqual(1 - 1e-6);
+  });
+
+  it("writes into out and returns it", () => {
+    const direction = new Vector3(0.3, 0.8, -0.5196152422706632).normalize();
+    const out = new Quaternion(0.2, -0.4, 0.6, 0.5).normalize();
+
+    const returned = pointAlong(VOYAGER_AXIS, VOYAGER_UP, direction, WORLD_UP, out);
+
+    expect(returned).toBe(out);
+    expectVecClose(VOYAGER_AXIS.clone().applyQuaternion(out), direction);
   });
 });
