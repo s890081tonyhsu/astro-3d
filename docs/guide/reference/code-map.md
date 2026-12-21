@@ -8,6 +8,7 @@
 <App>
   <Canvas gl={{ logarithmicDepthBuffer: true }} camera={{ near: 1e-6, far: 1e3 }}>
     <DiagonalFov /> {/* 固定對角線視角，換算垂直 fov */}
+    <StarBackground /> {/* NASA SVS 星圖當 scene.background，赤道座標轉到場景 */}
     <SolarSystemRoot>
       {/* group rotation [-π/2, 0, 0]：黃道座標轉 Y-up */}
       <Sun /> {/* 依 IAU 極軸傾斜與自轉 */}
@@ -58,7 +59,7 @@ src/
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
             visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
-            LagrangeTrails.tsx  trailReach.ts
+            LagrangeTrails.tsx  trailReach.ts  StarBackground.tsx
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  ShareButton/  Credits/  InfoPanel/
             bodyNames.ts

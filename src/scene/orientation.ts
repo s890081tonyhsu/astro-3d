@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { DEG_TO_RAD } from "@/astro/constants";
-import { bodyAxes } from "@/astro/poles";
+import { bodyAxes, OBLIQUITY_J2000_DEG } from "@/astro/poles";
 
 import type { Body } from "@/astro/poles";
 
@@ -15,6 +15,15 @@ type Euler = [number, number, number];
  * −90° about X maps them to three.js Y-up: (x, y, z) → (x, z, −y).
  */
 export const ECLIPTIC_TO_Y_UP: Euler = [-Math.PI / 2, 0, 0];
+
+/**
+ * scene.backgroundRotation that lays the star map, drawn in J2000 equatorial coordinates, onto the
+ * scene's sky. The map has RA 0h at its center, RA increasing to the left and north up. three.js
+ * reads an equirectangular background along a direction (x, y, z) as: +x at the image center, +y
+ * at the top, +z a quarter turn right of the center. backgroundRotation turns the background the
+ * way an object's rotation would turn the object.
+ */
+export const STAR_MAP_ROTATION: Euler = [-(OBLIQUITY_J2000_DEG * DEG_TO_RAD), 0, 0];
 
 /**
  * Turns a sphere under SolarSystemRoot so its poles (three.js local Y) lie along the body's pole,

@@ -1,10 +1,17 @@
-import { Quaternion, Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { DEG_TO_RAD, J2000_JD } from "@/astro/constants";
-import { bodyAxes, rotationAngle } from "@/astro/poles";
+import { bodyAxes, equatorialToEcliptic, rotationAngle } from "@/astro/poles";
 import { assertJulianDate } from "@/astro/time";
-import { applySpin, bodyQuaternion } from "@/scene/orientation";
+import {
+  applySpin,
+  bodyQuaternion,
+  ECLIPTIC_TO_Y_UP,
+  STAR_MAP_ROTATION,
+} from "@/scene/orientation";
+
+import type { Direction } from "@/astro/poles";
 
 describe("applySpin", () => {
   let tilt: Quaternion;
@@ -73,5 +80,32 @@ describe("applySpin", () => {
       expect(actualY.y, `wDeg=${wDeg} y`).toBeCloseTo(pole[1], 8);
       expect(actualY.z, `wDeg=${wDeg} z`).toBeCloseTo(pole[2], 8);
     });
+  });
+});
+
+function raDecToEquatorial(raDeg: number, decDeg: number): Direction {
+  const ra = raDeg * DEG_TO_RAD;
+  const dec = decDeg * DEG_TO_RAD;
+  return [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)];
+}
+
+function applyEuler(vec: Direction, euler: readonly [number, number, number]): Vector3 {
+  return new Vector3(...vec).applyEuler(new Euler(...euler));
+}
+
+describe("STAR_MAP_ROTATION", () => {
+  const CASES = [
+    ["vernal equinox (RA 0, Dec 0)", 0, 0],
+    ["north celestial pole (arbitrary RA, Dec +90)", 123.4, 90],
+    ["Aldebaran (RA 68.98, Dec +16.51)", 68.98, 16.51],
+  ] as const;
+
+  it.each(CASES)("puts %s where the scene draws its direction", (_label, raDeg, decDeg) => {
+    const [x, y, z] = raDecToEquatorial(raDeg, decDeg);
+
+    const onMap = applyEuler([x, z, -y], STAR_MAP_ROTATION);
+    const inScene = applyEuler(equatorialToEcliptic([x, y, z]), ECLIPTIC_TO_Y_UP);
+
+    expect(onMap.distanceTo(inScene)).toBeLessThanOrEqual(1e-6);
   });
 });

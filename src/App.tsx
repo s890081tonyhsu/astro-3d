@@ -15,6 +15,7 @@ import { ProbePaths } from "@/scene/ProbePaths";
 import { Probes } from "@/scene/Probes";
 import { SmallBodies } from "@/scene/SmallBodies";
 import { SolarSystemRoot } from "@/scene/SolarSystemRoot";
+import { StarBackground } from "@/scene/StarBackground";
 import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { FOCUS_TARGETS, useStore } from "@/state/store";
@@ -31,19 +32,21 @@ import type { FocusTarget } from "@/state/store";
 const resetFocus = () => useStore.getState().setFocus("overview");
 
 export default function App() {
-  const [{ fov, logDepth, planetScale, sunScale, moonMargin }, setControls] = useControls(() => ({
-    focus: {
-      value: useStore.getState().focus,
-      options: FOCUS_TARGETS,
-      label: "聚焦",
-      onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
-    },
-    fov: { value: 65, min: 30, max: 120, step: 1, label: "對角視角" },
-    logDepth: { value: true, label: "log depth" },
-    planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
-    sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
-    moonMargin: { value: MOON_MARGIN, min: 1.1, max: 5, step: 0.1, label: "衛星間距" },
-  }));
+  const [{ fov, logDepth, planetScale, sunScale, moonMargin, starIntensity }, setControls] =
+    useControls(() => ({
+      focus: {
+        value: useStore.getState().focus,
+        options: FOCUS_TARGETS,
+        label: "聚焦",
+        onChange: (value: FocusTarget) => useStore.getState().setFocus(value),
+      },
+      fov: { value: 65, min: 30, max: 120, step: 1, label: "對角視角" },
+      logDepth: { value: true, label: "log depth" },
+      planetScale: { value: 1000, min: 1, max: 5000, step: 1, label: "行星放大" },
+      sunScale: { value: 20, min: 1, max: 100, step: 1, label: "太陽放大" },
+      moonMargin: { value: MOON_MARGIN, min: 1.1, max: 5, step: 0.1, label: "衛星間距" },
+      starIntensity: { value: 0.15, min: 0, max: 2, step: 0.05, label: "星空亮度" },
+    }));
   const scale = useStore((state) => state.scale);
   const planetRadiusScale = scale === "illustrative" ? planetScale : 1;
   const sunRadiusScale = scale === "illustrative" ? sunScale : 1;
@@ -70,7 +73,7 @@ export default function App() {
         onPointerMissed={resetFocus}
       >
         <DiagonalFov degrees={fov} />
-        <color attach="background" args={["#000"]} />
+        <StarBackground intensity={starIntensity} />
         <ambientLight intensity={AMBIENT_INTENSITY} />
         <SolarSystemRoot>
           <Sun radiusScale={sunRadiusScale} />
