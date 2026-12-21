@@ -8,6 +8,7 @@ import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT } from "@/astro/moons";
 import { isProbe } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
+import { hasModel } from "@/scene/closeUp";
 import {
   LAGRANGE_SAMPLERS,
   loadCount,
@@ -75,6 +76,22 @@ function formatCoordinates(body: Body, jd: JulianDate): [string, string, string]
   return [`${fixed(lon, 2)}°`, `${fixed(lat, 2)}°`, `${fixed(r, 4)} AU`];
 }
 
+const toggleCloseUp = () => {
+  const { closeUp, setCloseUp } = useStore.getState();
+  setCloseUp(!closeUp);
+};
+
+/** Flies up to the spacecraft's model at true size, and back to its usual framing. */
+function CloseUpButton() {
+  const closeUp = useStore((store) => store.closeUp);
+
+  return (
+    <button type="button" onClick={toggleCloseUp}>
+      {closeUp ? "離開近看" : "近看"}
+    </button>
+  );
+}
+
 function BodyInfo({ body, className }: { body: Body; className?: string }) {
   // An ephemeris file can arrive while time is paused; re-read then, not only when the JD changes.
   useSyncExternalStore(subscribeLoads, loadCount);
@@ -96,6 +113,7 @@ function BodyInfo({ body, className }: { body: Body; className?: string }) {
       <a href={wikiUrl(body)} target="_blank" rel="noreferrer">
         維基百科
       </a>
+      {hasModel(body) && <CloseUpButton />}
     </section>
   );
 }

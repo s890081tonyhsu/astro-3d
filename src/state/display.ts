@@ -29,14 +29,34 @@ export type Shown = Readonly<Record<DisplayLayer, boolean>>;
 /** The parts of a body drawn on their own: its point or sphere, its label, its orbit or path. */
 export type BodyPart = "point" | "label" | "track";
 
+function isSpacecraft(body: Body): boolean {
+  return isProbe(body) || isLagrangeCraft(body);
+}
+
 /**
  * Whether `part` of `body` is drawn under the toggles in `shown`. The focused body shows whole,
- * whatever the toggles. Says nothing about data: a shown part still hides while its data loads.
+ * whatever the toggles, except its label and track in close-up. Says nothing about data: a shown
+ * part still hides while its data loads.
  */
-export function isShown(body: Body, part: BodyPart, shown: Shown, focus: FocusTarget): boolean {
-  if (focus === body) return true;
+export function isShown(
+  body: Body,
+  part: BodyPart,
+  shown: Shown,
+  focus: FocusTarget,
+  closeUp = false,
+): boolean {
+  const spacecraft = isSpacecraft(body);
 
-  if ((isProbe(body) || isLagrangeCraft(body)) && !shown.probes) return false;
+  if (focus === body) {
+    // NOTE: Only spacecraft have a close-up.
+    if (spacecraft && closeUp && (part === "label" || part === "track")) {
+      return false;
+    }
+
+    return true;
+  }
+
+  if (spacecraft && !shown.probes) return false;
   if (isSmallBody(body) && !shown.smallBodies) return false;
 
   if (part === "label") return shown.labels;

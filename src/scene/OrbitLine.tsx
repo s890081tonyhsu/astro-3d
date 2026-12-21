@@ -51,8 +51,8 @@ export function OrbitLine({ id }: Props) {
     const attr = ref.current.geometry.attributes.instanceStart;
     if (!(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd, shown, focus } = useStore.getState();
-    const element = isShown(id, "track", shown, focus) ? orbitElement(id, jd) : null;
+    const { jd, shown, focus, closeUp } = useStore.getState();
+    const element = isShown(id, "track", shown, focus, closeUp) ? orbitElement(id, jd) : null;
     ref.current.visible = element !== null;
     if (!element) return;
 

@@ -44,11 +44,12 @@ describe("isShown", () => {
     shown: Shown,
     expected: Record<BodyPart, boolean>,
     focus: FocusTarget = NO_FOCUS,
+    closeUp = false,
   ) {
     PARTS.forEach((part) => {
       expect(
-        isShown(body, part, shown, focus),
-        `${body}.${part} with ${JSON.stringify(shown)}`,
+        isShown(body, part, shown, focus, closeUp),
+        `${body}.${part} with shown=${JSON.stringify(shown)} focus=${focus} closeUp=${closeUp}`,
       ).toBe(expected[part]);
     });
   }
@@ -107,6 +108,46 @@ describe("isShown", () => {
       const focus = body;
       const expected: Record<BodyPart, boolean> = { point: true, label: true, track: true };
       expectParts(body, ALL_OFF, expected, focus);
+    });
+  });
+
+  it("hides the focused spacecraft's label and track in close-up, whatever the toggles", () => {
+    const spacecraft = [SAMPLE_BODIES.probe, SAMPLE_BODIES.lagrange];
+    const states = [ALL_ON, ALL_OFF];
+
+    spacecraft.forEach((craft) => {
+      states.forEach((shown) => {
+        expect(isShown(craft, "label", shown, craft, true)).toBe(false);
+        expect(isShown(craft, "track", shown, craft, true)).toBe(false);
+      });
+    });
+  });
+
+  it("keeps the focused spacecraft's point in close-up", () => {
+    const spacecraft = [SAMPLE_BODIES.probe, SAMPLE_BODIES.lagrange];
+    const states = [ALL_ON, ALL_OFF];
+
+    spacecraft.forEach((craft) => {
+      states.forEach((shown) => {
+        expect(isShown(craft, "point", shown, craft, true)).toBe(true);
+      });
+    });
+  });
+
+  it("leaves every other body to the toggles in close-up", () => {
+    const focus = SAMPLE_BODIES.lagrange;
+    const others = ALL_BODIES.filter((body) => body !== focus);
+    const states = [ALL_ON, ALL_OFF];
+
+    others.forEach((body) => {
+      states.forEach((shown) => {
+        PARTS.forEach((part) => {
+          expect(
+            isShown(body, part, shown, focus, true),
+            `${body}.${part} with shown=${JSON.stringify(shown)} focus=${focus}`,
+          ).toBe(isShown(body, part, shown, focus, false));
+        });
+      });
     });
   });
 });

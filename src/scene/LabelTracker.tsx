@@ -26,7 +26,7 @@ export function LabelTracker() {
   useFrame(({ camera, size }) => {
     // CameraRig moved the camera this frame; the renderer only refreshes its matrices at render.
     camera.updateMatrixWorld();
-    const { shown, focus } = useStore.getState();
+    const { shown, focus, closeUp } = useStore.getState();
 
     for (const [id, element] of labelElements) {
       const body = scene.getObjectByName(id);
@@ -35,7 +35,7 @@ export function LabelTracker() {
       body.getWorldPosition(projected).project(camera);
       // A label follows its point: hidden with a moon's system, before its data loads, or by a
       // toggle. The labels toggle hides it on its own.
-      if (!isRendered(body) || projected.z > 1 || !isShown(id, "label", shown, focus)) {
+      if (!isRendered(body) || projected.z > 1 || !isShown(id, "label", shown, focus, closeUp)) {
         element.style.visibility = "hidden";
         continue;
       }

@@ -104,3 +104,32 @@ describe("valid range", () => {
     expect(useStore.getState().playing).toBeTruthy();
   });
 });
+
+describe("close-up", () => {
+  beforeEach(() => {
+    useStore.setState(useStore.getInitialState(), true);
+  });
+
+  it("starts outside close-up and switches with setCloseUp", () => {
+    const { setFocus, setCloseUp } = useStore.getState();
+    expect(useStore.getState().closeUp).toBe(false);
+
+    setFocus("voyager1");
+    setCloseUp(true);
+    expect(useStore.getState().closeUp).toBe(true);
+
+    setCloseUp(false);
+    expect(useStore.getState().closeUp).toBe(false);
+  });
+
+  it("leaves close-up on any focus change, back to overview included", () => {
+    const { setFocus, setCloseUp } = useStore.getState();
+
+    for (const next of ["jwst", "overview"] as const) {
+      setFocus("voyager1");
+      setCloseUp(true);
+      setFocus(next);
+      expect(useStore.getState()).toMatchObject({ focus: next, closeUp: false });
+    }
+  });
+});

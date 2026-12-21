@@ -38,7 +38,7 @@ Dec 5, 2026 · @Tony
 - [小天體](guide/explanation/small-bodies.md)：冥王星、穀神星、哈雷彗星的資料、聚焦與密切橢圓軌道。改 `SmallBodies` 或 `OrbitLine` 時讀。
 - [拉格朗日點的太空船](guide/explanation/lagrange.md)：JWST、Euclid、Roman、SOHO 的選擇、資料、步長實驗、場景裡何時顯示，以及軌跡為什麼用太陽–地球旋轉座標。改拉格朗日點的程式或資料前讀。
 - [探測器](guide/explanation/probes.md)：Voyager 與 New Horizons 的資料段、飛掠對齊、路徑、步長實驗。改 `Probes`、`ProbePaths` 或探測器資料時讀。
-- [探測器模型](guide/explanation/probe-models.md)：近看時換成 3D 模型的第一批與來源、為什麼另開一個 render pass、近看模式、尺寸與姿態。做模型或近看功能前讀。
+- [探測器模型](guide/explanation/probe-models.md)：近看時換成 3D 模型的第一批與來源、為什麼另開一個 render pass、近看模式（距離限制、受光面斜看、離開方式）、尺寸與姿態。做模型或近看功能前讀。
 
 **參考（`guide/reference/`）**
 

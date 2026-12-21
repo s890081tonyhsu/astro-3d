@@ -25,13 +25,14 @@ export function Probes() {
   const points = useRef<(Object3D | null)[]>([]);
 
   useFrame(() => {
-    const { jd, shown, focus } = useStore.getState();
+    const { jd, shown, focus, closeUp } = useStore.getState();
     for (const [index, id] of probes.entries()) {
       const point = points.current[index];
       if (!point) continue;
 
       point.visible =
-        isShown(id, "point", shown, focus) && sampleProbe(PROBE_SAMPLERS[id], jd, position);
+        isShown(id, "point", shown, focus, closeUp) &&
+        sampleProbe(PROBE_SAMPLERS[id], jd, position);
       point.position.set(kmToWorld(position[0]), kmToWorld(position[1]), kmToWorld(position[2]));
     }
   });

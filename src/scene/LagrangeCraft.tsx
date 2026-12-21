@@ -35,12 +35,13 @@ export function LagrangeCraft({ scale, visible }: Props) {
   useFrame(() => {
     if (!visible) return;
 
-    const { jd, shown, focus } = useStore.getState();
+    const { jd, shown, focus, closeUp } = useStore.getState();
     for (const [index, id] of lagrangeCraft.entries()) {
       const point = points.current[index];
       if (!point) continue;
 
-      point.visible = isShown(id, "point", shown, focus) && LAGRANGE_SAMPLERS[id](jd, offset);
+      point.visible =
+        isShown(id, "point", shown, focus, closeUp) && LAGRANGE_SAMPLERS[id](jd, offset);
       point.position.set(kmToWorld(offset[0]), kmToWorld(offset[1]), kmToWorld(offset[2]));
     }
   });

@@ -20,13 +20,13 @@
       <Probes /> {/* 探測器的光點，畫在最上層；發射與飛掠時段混合相對行星的資料 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
-    <CloseUpModel /> {/* 聚焦 Voyager、JWST 時的 3D 模型：drei <Hud> 另一個場景，以公尺為單位 */}
+    <CloseUpModel /> {/* 近看 Voyager、JWST 時的 3D 模型：drei <Hud> 另一個場景，以公尺為單位 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
     <StatsGl /> {/* 效能面板，只在開發版 */}
   </Canvas>
   <Labels /> {/* 每個天體一個 DOM 按鈕（`bodies`），在 Canvas 外 */}
-  <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結 */}
+  <InfoPanel /> {/* 聚焦天體的名稱、日心座標、維基百科連結、近看按鈕 */}
   <Timeline />
   <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
   <DisplayOptions /> {/* 標籤長短與隱藏元素，與 ScaleToggle 同一張卡片 */}

@@ -77,6 +77,7 @@ body {
 .ui-timeline button,
 .ui-scale button,
 .ui-share button,
+.ui-info button,
 .ui-timeline input {
   height: 28px;
   border: 1px solid rgb(255 255 255 / 12%);
@@ -92,7 +93,8 @@ body {
 
 .ui-timeline button,
 .ui-scale button,
-.ui-share button {
+.ui-share button,
+.ui-info button {
   padding: 0 10px;
   cursor: pointer;
 }
@@ -103,7 +105,8 @@ body {
 
 .ui-timeline button:hover,
 .ui-scale button:hover,
-.ui-share button:hover {
+.ui-share button:hover,
+.ui-info button:hover {
   border-color: rgb(255 255 255 / 25%);
   background: rgb(255 255 255 / 14%);
 }
@@ -117,7 +120,8 @@ body {
 
 .ui-timeline :focus-visible,
 .ui-scale :focus-visible,
-.ui-share :focus-visible {
+.ui-share :focus-visible,
+.ui-info :focus-visible {
   outline: 2px solid #93b4fb;
   outline-offset: 2px;
 }
@@ -201,6 +205,11 @@ body {
 
 .ui-info a {
   color: #93b4fb;
+}
+
+.ui-info button {
+  display: block;
+  margin-top: 8px;
 }
 
 /* Overlay for planet labels; only the labels take pointer events, the canvas gets the rest */

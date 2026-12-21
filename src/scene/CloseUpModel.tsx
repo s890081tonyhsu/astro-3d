@@ -103,14 +103,15 @@ function CloseUpScene({ craft, mainScene, mainCamera }: SceneProps) {
 /**
  * The focused spacecraft as a 3D model, drawn after the main scene with depth cleared: the main
  * scene's depth buffer cannot tell apart parts a few meters apart (see
- * docs/guide/explanation/probe-models.md). Mounted only while such a spacecraft is focused, so the
- * main scene renders as usual otherwise.
+ * docs/guide/explanation/probe-models.md). Mounted only in close-up, so the main scene renders as
+ * usual otherwise, and the model loads the first time it is needed.
  */
 export function CloseUpModel() {
   const focus = useStore((state) => state.focus);
+  const closeUp = useStore((state) => state.closeUp);
   const mainScene = useThree((state) => state.scene);
   const mainCamera = useThree((state) => state.camera);
-  if (!hasModel(focus)) return null;
+  if (!closeUp || !hasModel(focus)) return null;
 
   return (
     <Hud>

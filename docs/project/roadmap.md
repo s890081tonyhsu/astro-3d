@@ -44,7 +44,7 @@
 
 第一批是 Voyager 1、Voyager 2（共用一個模型）與 JWST。
 
-1. 素材：模型放進 `public/models/`，Draco 解碼器放進 `public/`，出處寫進 `public/models/CREDITS.md` 與 `<Credits>`。
+1. 素材：模型放進 `public/models/`，Draco 解碼器用 three 附的，出處寫進 `public/models/CREDITS.md` 與 `<Credits>`。
 2. Hud pass：模型的場景、相機與燈光，位置用相對鏡頭的公尺；先固定一個鏡頭距離，確認前後關係與亮度。
 3. 尺寸與姿態：依量到的比例縮放；Voyager 的天線（local +Y）對準地球，JWST 的 local −Y 朝向太陽。
 4. 近看模式：資訊面板的按鈕、飛到模型前面、距離上下限、離開的方式。
@@ -63,4 +63,4 @@
    - 「進入日冕」指的是飛進 Alfvén 臨界面，這個面的形狀會隨時間與方向改變，有 3D 形狀的只有 PSI MAS 模型。PSI 2024 年日食的資料是 CC BY-NC-ND 4.0（禁止改作），約 200 GB，而且只代表某一天。
    - 示意比例把太陽畫成 20 R☉，Parker 的近日點會在太陽裡面。
    - 重新評估的時機：找到涵蓋 10–20 R☉、授權可用的日冕剖面或 Alfvén 面資料。
-7. 探測器模型：聚焦後按「近看」，鏡頭飛到真實大小的 3D 模型前面（2026-12-18 提出）。2026-12-21 完成可行性評估：第一批是 Voyager 1/2 與 JWST，Roman、New Horizons、SOHO、Euclid 維持光點。設計見[探測器模型](../guide/explanation/probe-models.md)，步驟見上方「探測器模型的步驟」。
+7. 探測器模型：聚焦後按「近看」，鏡頭飛到真實大小的 3D 模型前面（2026-12-18 提出）。2026-12-21 完成可行性評估：第一批是 Voyager 1/2 與 JWST，Roman、New Horizons、SOHO、Euclid 維持光點。設計見[探測器模型](../guide/explanation/probe-models.md)，步驟見上方「探測器模型的步驟」。2026-12-22 完成。模型輪廓（框出聚焦的太空船）之後再評估。

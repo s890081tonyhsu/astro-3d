@@ -100,7 +100,7 @@ function ProbePath({ probe }: { probe: Probe }) {
     const attr = line?.geometry.attributes.instanceStart;
     if (!line || !(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd, shown, focus } = useStore.getState();
+    const { jd, shown, focus, closeUp } = useStore.getState();
     const { ready } = POINTS[probe];
     const passed = passedCount(times, jd);
     // Until the points up to now are sampled, the path stops at the last one: a segment from it
@@ -109,7 +109,7 @@ function ProbePath({ probe }: { probe: Probe }) {
     const count = reachesHead ? passed : ready - 1;
     line.visible =
       count > 0 &&
-      isShown(probe, "track", shown, focus) &&
+      isShown(probe, "track", shown, focus, closeUp) &&
       sampleProbe(PROBE_SAMPLERS[probe], jd, head);
     if (!line.visible) return;
 

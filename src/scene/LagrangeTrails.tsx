@@ -87,7 +87,7 @@ function LagrangeTrail({ craft, visible }: { craft: LagrangeCraft; visible: bool
     const attr = line?.geometry.attributes.instanceStart;
     if (!visible || !line || !(attr instanceof InterleavedBufferAttribute)) return;
 
-    const { jd, shown, focus } = useStore.getState();
+    const { jd, shown, focus, closeUp } = useStore.getState();
     const loads = loadCount();
     if (drawn.current.jd !== jd || drawn.current.loads !== loads) {
       const points = draw(craft, jd, attr);
@@ -95,7 +95,7 @@ function LagrangeTrail({ craft, visible }: { craft: LagrangeCraft; visible: bool
       line.geometry.instanceCount = Math.max(points - 1, 0);
     }
     // Drawn even while toggled off, so the reach is ready for the camera once the craft is focused.
-    line.visible = drawn.current.points > 1 && isShown(craft, "track", shown, focus);
+    line.visible = drawn.current.points > 1 && isShown(craft, "track", shown, focus, closeUp);
   });
 
   return (

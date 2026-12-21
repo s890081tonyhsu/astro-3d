@@ -28,7 +28,11 @@ type State = {
   /** Advance one frame; `deltaSeconds` is the real time since the previous frame. */
   tick: (deltaSeconds: number) => void;
   focus: FocusTarget;
+  /** Also leaves close-up: a new focus starts at its usual framing. */
   setFocus: (focus: FocusTarget) => void;
+  /** The camera is up against the focused spacecraft's model (see scene/CloseUpModel). */
+  closeUp: boolean;
+  setCloseUp: (closeUp: boolean) => void;
   scale: ScaleMode;
   setScale: (scale: ScaleMode) => void;
   labelLength: LabelLength;
@@ -62,7 +66,9 @@ export const useStore = create<State>()((set) => ({
       return { jd: clamped, playing: !hitBound };
     }),
   focus: "overview",
-  setFocus: (focus) => set({ focus }),
+  setFocus: (focus) => set({ focus, closeUp: false }),
+  closeUp: false,
+  setCloseUp: (closeUp) => set({ closeUp }),
   scale: "illustrative",
   setScale: (scale) => set({ scale }),
   labelLength: "short",

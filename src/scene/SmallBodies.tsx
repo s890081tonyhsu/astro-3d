@@ -21,12 +21,13 @@ export function SmallBodies() {
   const points = useRef<(Object3D | null)[]>([]);
 
   useFrame(() => {
-    const { jd, shown, focus } = useStore.getState();
+    const { jd, shown, focus, closeUp } = useStore.getState();
     for (const [index, id] of smallBodies.entries()) {
       const point = points.current[index];
       if (!point) continue;
 
-      point.visible = isShown(id, "point", shown, focus) && SMALL_BODY_SAMPLERS[id](jd, position);
+      point.visible =
+        isShown(id, "point", shown, focus, closeUp) && SMALL_BODY_SAMPLERS[id](jd, position);
       point.position.set(kmToWorld(position[0]), kmToWorld(position[1]), kmToWorld(position[2]));
     }
   });

@@ -1,6 +1,6 @@
-import type { Vector3 } from "three";
+import { Vector3 } from "three";
 
-import { AU_KM } from "@/astro/constants";
+import { AU_KM, DEG_TO_RAD } from "@/astro/constants";
 
 import type { Direction } from "@/astro/poles";
 
@@ -12,6 +12,11 @@ type ModelSpec = {
   file: string;
   /** The GLB's units are not meters; each is calibrated from a published dimension. */
   metersPerUnit: number;
+  /**
+   * Distance from the model's origin to the farthest corner of its bounds, in meters: what
+   * close-up frames, and what keeps the camera out of the model.
+   */
+  radiusMeters: number;
   /** What the spacecraft keeps `axis` pointed at. */
   pointsAt: "earth" | "sun";
   /** The model's local axis that points at the target. */
@@ -27,6 +32,7 @@ type ModelSpec = {
 const VOYAGER: ModelSpec = {
   file: "voyager.glb",
   metersPerUnit: 37,
+  radiusMeters: 10.6,
   pointsAt: "earth",
   axis: [0, 1, 0],
   up: [0, 0, 1],
@@ -39,7 +45,14 @@ const VOYAGER: ModelSpec = {
 export const MODELS = {
   voyager1: VOYAGER,
   voyager2: VOYAGER,
-  jwst: { file: "jwst.glb", metersPerUnit: 1, pointsAt: "sun", axis: [0, -1, 0], up: [0, 0, 1] },
+  jwst: {
+    file: "jwst.glb",
+    metersPerUnit: 1,
+    radiusMeters: 14.8,
+    pointsAt: "sun",
+    axis: [0, -1, 0],
+    up: [0, 0, 1],
+  },
 } as const satisfies Record<string, ModelSpec>;
 
 export type ModelCraft = keyof typeof MODELS;
@@ -66,4 +79,50 @@ export function cameraOffsetMeters(camera: Vector3, craft: Vector3, out: Vector3
 
   out.set(dx * AU_M, dy * AU_M, dz * AU_M);
   return out;
+}
+
+/**
+ * The fixed angle between the Sun and the camera, as seen from the spacecraft, that close-up
+ * flies in at: the lit side, from an angle that shows the model's shape.
+ */
+export const LIT_VIEW_ANGLE = 45 * DEG_TO_RAD;
+
+const sideScratch = new Vector3();
+const fallbackAxisScratch = new Vector3();
+
+/**
+ * The direction from a spacecraft to the close-up camera: `current` turned to an angle of
+ * `angle` (radians) from `toSun`, staying on `current`'s side as much as possible. Both
+ * directions are unit vectors.
+ */
+export function litViewDirection(
+  current: Vector3,
+  toSun: Vector3,
+  angle: number,
+  out: Vector3,
+): Vector3 {
+  const dot = Math.max(-1, Math.min(1, current.dot(toSun)));
+
+  sideScratch.copy(current).addScaledVector(toSun, -dot);
+  const perpLenSq = sideScratch.lengthSq();
+
+  if (perpLenSq < 1e-12) {
+    // Collinear with toSun (aligned or anti-parallel): plane is undefined,
+    // pick an arbitrary unit side.
+    if (Math.abs(toSun.y) < 0.9) {
+      fallbackAxisScratch.set(0, 1, 0);
+    } else {
+      fallbackAxisScratch.set(1, 0, 0);
+    }
+
+    sideScratch.crossVectors(toSun, fallbackAxisScratch).normalize();
+  } else {
+    sideScratch.multiplyScalar(1 / Math.sqrt(perpLenSq));
+  }
+
+  const cosMax = Math.cos(angle);
+  const sinMax = Math.sin(angle);
+
+  out.copy(toSun).multiplyScalar(cosMax).addScaledVector(sideScratch, sinMax);
+  return out.normalize();
 }

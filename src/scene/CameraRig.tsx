@@ -1,7 +1,7 @@
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { MathUtils, Mesh, PerspectiveCamera, Vector3 } from "three";
+import { MathUtils, Mesh, PerspectiveCamera, Quaternion, Vector3 } from "three";
 
 import type { Object3D } from "three";
 
@@ -10,6 +10,7 @@ import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
 import { encounterWeight, isProbe, PROBE_RECORDS } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
+import { AU_M, hasModel, LIT_VIEW_ANGLE, litViewDirection, MODELS } from "@/scene/closeUp";
 import { focusDistance } from "@/scene/lens";
 import { TRAIL_REACH_KM } from "@/scene/trailReach";
 import { kmToWorld } from "@/scene/units";
@@ -30,6 +31,13 @@ const FOCUS_FILL = 0.5;
  */
 const MIN_DISTANCE_RADII = 1.2;
 
+/**
+ * Farthest the wheel may take the camera from a close-up model, in model radii. The model draws
+ * over the main scene, so it must stay near enough that nothing can come between it and the
+ * camera, and big enough on screen to be worth the view.
+ */
+const MAX_DISTANCE_RADII = 10;
+
 /** Radius the overview frames around the Sun, in au: Jupiter's whole orbit. */
 const OVERVIEW_RADIUS = elements.jupiter.a * (1 + elements.jupiter.e);
 
@@ -44,8 +52,13 @@ const OVERVIEW_DIRECTION = new Vector3(0, 2, 3).normalize();
  * lag. Distance is stored as its log, so each frame closes the same fraction of it.
  */
 type Flight = {
-  /** Unit vector from the planet to the camera, world space. */
+  /** Unit vector from the planet to the camera, world space; turns from directionStart. */
   direction: Vector3;
+  directionStart: Vector3;
+  /** Rotation from directionStart to where the flight ends up looking from. */
+  turnRotation: Quaternion;
+  /** Share of turnRotation applied so far, eased to 1; 1 from the start when nothing turns. */
+  turn: number;
   /** ln of the camera–planet distance, distance in au. */
   logDistance: number;
   /** ln of the final distance, at which the planet spans FOCUS_FILL of the view, in au. */
@@ -90,8 +103,15 @@ const anchorPosition = new Vector3();
  * the planet's radius, so the planet stays in view instead of the Sun. A Lagrange-point spacecraft
  * frames its trail, so the halo orbit fills the view; until the trail has a second point (its data
  * loads, or the spacecraft has just launched), it frames Earth the way a probe in a launch does.
+ * In close-up a spacecraft frames its model at true size, which is also the surface the wheel
+ * stops short of.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
+  if (useStore.getState().closeUp && hasModel(focus)) {
+    const radius = MODELS[focus].radiusMeters / AU_M;
+    return { radius, surface: radius };
+  }
+
   if (isLagrangeCraft(focus) && TRAIL_REACH_KM[focus] > 0) {
     // Earth's moon-system scale k, the only scale above the spacecraft's point.
     const k = object.parent?.getWorldScale(scratch).x ?? 1;
@@ -151,15 +171,24 @@ function startFlight(controls: CameraControlsImpl, planet: Vector3, endDistance:
 
   return {
     direction,
+    directionStart: direction.clone(),
+    turnRotation: new Quaternion(),
+    turn: 1,
     logDistance,
     logDistanceEnd,
     lookOffset,
   };
 }
 
+/** Makes `flight` swing round to look from `directionEnd` (a unit vector) as it closes in. */
+function turnFlight(flight: Flight, directionEnd: Vector3) {
+  flight.turnRotation.setFromUnitVectors(flight.directionStart, directionEnd);
+  flight.turn = 0;
+}
+
 /**
  * Locks the controls for a fly-in to `object` and returns its starting state, plus the surface
- * radius the follow uses once it arrives.
+ * radius the follow uses once it arrives. Close-up also swings round to the model's sunlit side.
  */
 function beginFocus(
   controls: CameraControlsImpl,
@@ -168,16 +197,20 @@ function beginFocus(
   focus: Body,
   object: Object3D,
 ): { flight: Flight; surface: number } {
-  const { radius, surface } = framing(scene, focus, object, useStore.getState().scale);
+  const { scale, closeUp } = useStore.getState();
+  const { radius, surface } = framing(scene, focus, object, scale);
   controls.minDistance = Math.max(surface * MIN_DISTANCE_RADII, Number.EPSILON);
+  controls.maxDistance = closeUp ? radius * MAX_DISTANCE_RADII : Infinity;
   controls.enabled = false;
   setTruck(controls, false);
 
-  const flight = startFlight(
-    controls,
-    object.getWorldPosition(new Vector3()),
-    endDistance(camera, radius),
-  );
+  const position = object.getWorldPosition(new Vector3());
+  const flight = startFlight(controls, position, endDistance(camera, radius));
+  if (closeUp && hasModel(focus)) {
+    // The Sun sits at the world origin.
+    const toSun = position.clone().negate().normalize();
+    turnFlight(flight, litViewDirection(flight.direction, toSun, LIT_VIEW_ANGLE, new Vector3()));
+  }
   return { flight, surface };
 }
 
@@ -197,6 +230,9 @@ function overviewPosition(camera: PerspectiveCamera): Vector3 {
 const DAMP_LAMBDA = 8;
 const LOG_DIST_EPSILON = 0.002;
 const LOOK_OFFSET_EPSILON_SQ = 0.001 * 0.001;
+const TURN_EPSILON = 0.001;
+
+const turnScratch = new Quaternion();
 
 /** Advances `flight` by `delta` seconds, in place; returns true once it has arrived. */
 function stepFlight(flight: Flight, delta: number): boolean {
@@ -211,10 +247,16 @@ function stepFlight(flight: Flight, delta: number): boolean {
   flight.lookOffset.y = MathUtils.damp(flight.lookOffset.y, 0, DAMP_LAMBDA, delta);
   flight.lookOffset.z = MathUtils.damp(flight.lookOffset.z, 0, DAMP_LAMBDA, delta);
 
+  flight.turn = MathUtils.damp(flight.turn, 1, DAMP_LAMBDA, delta);
+  const isTurnArrived = 1 - flight.turn < TURN_EPSILON;
+  if (isTurnArrived) flight.turn = 1;
+  turnScratch.identity().slerp(flight.turnRotation, flight.turn);
+  flight.direction.copy(flight.directionStart).applyQuaternion(turnScratch);
+
   const isDistanceArrived = Math.abs(flight.logDistance - flight.logDistanceEnd) < LOG_DIST_EPSILON;
   const isLookArrived = flight.lookOffset.lengthSq() < LOOK_OFFSET_EPSILON_SQ;
 
-  if (isDistanceArrived && isLookArrived) {
+  if (isDistanceArrived && isLookArrived && isTurnArrived) {
     flight.logDistance = flight.logDistanceEnd;
     flight.lookOffset.set(0, 0, 0);
     return true;
@@ -235,6 +277,7 @@ export function CameraRig() {
   const camera = useThree((state) => state.camera);
   const focus = useStore((state) => state.focus);
   const scale = useStore((state) => state.scale);
+  const closeUp = useStore((state) => state.closeUp);
 
   useEffect(() => {
     const c = controls.current;
@@ -247,6 +290,7 @@ export function CameraRig() {
       setTruck(c, true);
 
       c.minDistance = Number.EPSILON;
+      c.maxDistance = Infinity;
       c.dollySpeed = 1;
       if (!(camera instanceof PerspectiveCamera)) return;
 
@@ -270,8 +314,9 @@ export function CameraRig() {
     surface.current = begun.surface;
   }, [focus, scene, camera]);
 
-  // A scale switch resizes the focused body by about 1000× and changes what it frames, so fly
-  // again. Separate from the focus effect: in overview a switch must not reset the camera.
+  // A scale switch resizes the focused body by about 1000× and changes what it frames, and
+  // entering or leaving close-up swaps the framing for the model's, so fly again. Separate from
+  // the focus effect: in overview a switch must not reset the camera.
   useEffect(() => {
     const c = controls.current;
     const t = target.current;
@@ -281,7 +326,7 @@ export function CameraRig() {
     const begun = beginFocus(c, camera, scene, current, t);
     flight.current = begun.flight;
     surface.current = begun.surface;
-  }, [scale, scene, camera]);
+  }, [scale, closeUp, scene, camera]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
