@@ -100,6 +100,11 @@ export function isProbe(body: string): body is Probe {
   return (probes as readonly string[]).includes(body);
 }
 
+/** Whether the spacecraft of `record` has data at `jd` (UT): launched, and its data not yet ended. */
+export function hasDataAt(record: ProbeRecord, jd: number): boolean {
+  return jd >= record.first && jd <= record.last;
+}
+
 /**
  * The share w of the probe's shown position that comes from its planet-relative data at `jd`
  * (UT): 1 within BLEND_FULL_DAYS of a flyby's closest approach, on either side, falling linearly

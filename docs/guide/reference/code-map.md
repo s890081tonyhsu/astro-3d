@@ -30,6 +30,7 @@
   <Timeline />
   <ScaleToggle /> {/* 切換比例，兼標示「非真實比例」 */}
   <DisplayOptions /> {/* 標籤長短與隱藏元素，與 ScaleToggle 同一張卡片 */}
+  <SpacecraftList /> {/* 太空船快捷區：分組列出、附發射年份，點一下聚焦；同一張卡片 */}
   <ShareButton /> {/* 複製目前日期、聚焦、比例的連結 */}
   <Credits /> {/* 貼圖的 CC BY 4.0 出處 */}
 </App>
@@ -62,7 +63,7 @@ src/
             visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
             LagrangeTrails.tsx  trailReach.ts  StarBackground.tsx  CloseUpModel.tsx  closeUp.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
-  ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  ShareButton/  Credits/  InfoPanel/
+  ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  SpacecraftList/  ShareButton/  Credits/  InfoPanel/
             bodyNames.ts
   styles/   global.css
 scripts/    fetch-horizons-fixtures.ts  fetch-ephemeris.ts  horizonsVectors.ts  probeTracks.ts

@@ -7,6 +7,7 @@ import {
   CRUISE_STEP,
   encounterWeight,
   FINE_STEP,
+  hasDataAt,
   pathTimes,
 } from "@/astro/probes";
 import { assertJulianDate } from "@/astro/time";
@@ -152,5 +153,34 @@ describe("pathTimes", () => {
     expect(times).not.toContain(71);
     expect(times).not.toContain(99);
     expectStepsIn(100, 101, FINE_STEP, steps);
+  });
+});
+
+const SAMPLE_RECORD: ProbeRecord = {
+  command: "",
+  first: 2443366.5,
+  last: 2461000.5,
+  encounters: [],
+};
+
+describe("hasDataAt", () => {
+  it("is false before launch", () => {
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.first - 1)).toBe(false);
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.first - 1e-6)).toBe(false);
+  });
+
+  it("is true at launch and at the end of the data", () => {
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.first)).toBe(true);
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.last)).toBe(true);
+  });
+
+  it("is true between launch and the end of the data", () => {
+    const mid = (SAMPLE_RECORD.first + SAMPLE_RECORD.last) / 2;
+    expect(hasDataAt(SAMPLE_RECORD, mid)).toBe(true);
+  });
+
+  it("is false after the data ends", () => {
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.last + 1e-6)).toBe(false);
+    expect(hasDataAt(SAMPLE_RECORD, SAMPLE_RECORD.last + 1)).toBe(false);
   });
 });

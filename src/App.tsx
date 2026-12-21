@@ -26,6 +26,7 @@ import { InfoPanel } from "@/ui/InfoPanel";
 import { Labels } from "@/ui/Labels";
 import { ScaleToggle } from "@/ui/ScaleToggle";
 import { ShareButton } from "@/ui/ShareButton";
+import { SpacecraftList } from "@/ui/SpacecraftList";
 import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
@@ -111,6 +112,7 @@ export default function App() {
       <div className="ui-scale">
         <ScaleToggle />
         <DisplayOptions />
+        <SpacecraftList />
       </div>
       <ShareButton className="ui-share" />
       <Credits className="ui-credits" />

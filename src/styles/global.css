@@ -59,6 +59,8 @@ body {
   left: 8px;
   flex-direction: column;
   align-items: flex-start;
+  /* Full spacecraft names would run past the screen: their rows wrap at this width */
+  max-width: min(420px, calc(100vw - 16px));
 }
 
 .ui-share {
@@ -74,6 +76,22 @@ body {
 .ui-scale [role="group"] {
   display: flex;
   gap: 4px;
+}
+
+.spacecraft-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.spacecraft-group [role="group"] {
+  flex-wrap: wrap;
+}
+
+.spacecraft-group small {
+  color: #9ca3af;
+  font-size: 10px;
 }
 
 .ui-timeline button,
@@ -118,6 +136,14 @@ body {
   border-color: #4f86f7;
   background: rgb(79 134 247 / 35%);
   color: #fff;
+}
+
+/* After hover, so a disabled button does not light up */
+.ui-scale button:disabled {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 6%);
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .ui-timeline :focus-visible,
