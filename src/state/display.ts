@@ -34,9 +34,6 @@ export type BodyPart = "point" | "label" | "track";
  * whatever the toggles. Says nothing about data: a shown part still hides while its data loads.
  */
 export function isShown(body: Body, part: BodyPart, shown: Shown, focus: FocusTarget): boolean {
-  // practice: the focused body always shows. A probe or Lagrange craft hides with "probes", a
-  // small body with "smallBodies"; the Sun, planets and moons have no such layer. A label also
-  // needs "labels", a track "tracks". isProbe, isLagrangeCraft and isSmallBody tell the groups.
   if (focus === body) return true;
 
   if ((isProbe(body) || isLagrangeCraft(body)) && !shown.probes) return false;

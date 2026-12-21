@@ -38,8 +38,6 @@ function shownWith(overrides: Partial<Record<DisplayLayer, boolean>>): Shown {
   return { ...ALL_ON, ...overrides };
 }
 
-// practice: import isShown from "@/state/display" and turn each todo into a test. Cover one body
-// from each group: a planet, a moon, a small body, a probe and a Lagrange craft.
 describe("isShown", () => {
   function expectParts(
     body: Body,
