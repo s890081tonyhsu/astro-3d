@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { planets } from "@/astro/elements";
 import { smallBodies } from "@/astro/smallBodies";
 import { CameraRig } from "@/scene/CameraRig";
+import { CloseUpModel } from "@/scene/CloseUpModel";
 import { AMBIENT_INTENSITY, MIN_PIXEL_RADIUS, MOON_MARGIN } from "@/scene/constants";
 import { DiagonalFov } from "@/scene/DiagonalFov";
 import { LabelTracker } from "@/scene/LabelTracker";
@@ -97,6 +98,7 @@ export default function App() {
           <Probes />
         </SolarSystemRoot>
         <CameraRig />
+        <CloseUpModel />
         {/* After CameraRig: labels follow this frame's camera */}
         <LabelTracker />
         <TimeTicker />

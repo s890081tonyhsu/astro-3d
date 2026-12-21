@@ -20,6 +20,7 @@
       <Probes /> {/* 探測器的光點，畫在最上層；發射與飛掠時段混合相對行星的資料 */}
     </SolarSystemRoot>
     <CameraRig /> {/* drei <CameraControls>，聚焦飛行、滾輪下限 */}
+    <CloseUpModel /> {/* 聚焦 Voyager、JWST 時的 3D 模型：drei <Hud> 另一個場景，以公尺為單位 */}
     <LabelTracker /> {/* useFrame 投影行星位置，直接寫標籤的 style.transform */}
     <TimeTicker /> {/* useFrame 依倍速推進 JD */}
     <StatsGl /> {/* 效能面板，只在開發版 */}
@@ -59,7 +60,7 @@ src/
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
             visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
-            LagrangeTrails.tsx  trailReach.ts  StarBackground.tsx
+            LagrangeTrails.tsx  trailReach.ts  StarBackground.tsx  CloseUpModel.tsx  closeUp.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  ShareButton/  Credits/  InfoPanel/
             bodyNames.ts
@@ -71,7 +72,7 @@ tests/      positions.test.ts  orbit.test.ts  time.test.ts  day.test.ts  store.t
             lens.test.ts  ringShadow.test.ts  ringUv.test.ts  poles.test.ts  orientation.test.ts  units.test.ts
             inject.test.ts  planetShadow.test.ts  frames.test.ts  hermite.test.ts  horizonsVectors.test.ts
             ephemeris.test.ts  systemScale.test.ts  visibility.test.ts  shareUrl.test.ts  osculating.test.ts
-            probeTracks.test.ts  probes.test.ts  probePosition.test.ts  display.test.ts  fixtures/
+            probeTracks.test.ts  probes.test.ts  probePosition.test.ts  display.test.ts  closeUp.test.ts  fixtures/
 ```
 
 星曆資料在 `public/ephemeris/`（見[Horizons 預抓管線](data.md)）；座標系轉換放進現有的 `astro/frames.ts`。
