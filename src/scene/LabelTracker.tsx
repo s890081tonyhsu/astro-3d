@@ -32,13 +32,16 @@ export function LabelTracker() {
       const body = scene.getObjectByName(id);
       if (!body) continue;
 
-      body.getWorldPosition(projected).project(camera);
+      body.getWorldPosition(projected).applyMatrix4(camera.matrixWorldInverse);
       // A label follows its point: hidden with a moon's system, before its data loads, or by a
-      // toggle. The labels toggle hides it on its own.
-      if (!isRendered(body) || projected.z > 1 || !isShown(id, "label", shown, focus, closeUp)) {
+      // toggle. The labels toggle hides it on its own. Behind the camera is tested here rather than
+      // as NDC z > 1, which also hides points past the far plane: those still draw.
+      if (!isRendered(body) || projected.z >= 0 || !isShown(id, "label", shown, focus, closeUp)) {
         element.style.visibility = "hidden";
         continue;
       }
+
+      projected.applyMatrix4(camera.projectionMatrix);
 
       element.style.visibility = "visible";
 

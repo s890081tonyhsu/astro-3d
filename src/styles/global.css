@@ -20,10 +20,12 @@ body {
   color-scheme: dark;
 }
 
+/* Top center: on the left it covered the info panel's name */
 .stats-panel {
   position: fixed;
   top: 0;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10000;
   display: flex;
   opacity: 0.9;
