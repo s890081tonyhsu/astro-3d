@@ -8,13 +8,16 @@
 | -------------------- | ------------------------------------- | -------- | -------------------------- |
 | Voyager 1、Voyager 2 | Voyager Probe (A)，兩艘同型，共用一個 | 279 KB   | NASA/Christopher R. Meaney |
 | JWST                 | James Webb Space Telescope (B)        | 981 KB   | NASA/Christopher R. Meaney |
-| Roman                | Nancy Grace Roman Space Telescope (B) | 335 KB   | 頁面未標示                 |
 
-- 模型來自 [NASA 3D Resources](https://science.nasa.gov/3d-resources/)。三個都選小的版本，細節多的版本是 1.64 MB、4.49 MB、2.55 MB。
+- 模型來自 [NASA 3D Resources](https://science.nasa.gov/3d-resources/)。兩個都選小的版本，細節多的版本是 1.64 MB、4.49 MB。
 - 不在第一批，維持光點：
   - New Horizons、SOHO：NASA 只有 3D 列印用的 STL，沒有材質與顏色。
+  - Roman：NASA 的兩個模型都是 2020 年改名之前的設計，比例和 NASA 公布的規格（全長超過 12.7 m、展開後寬超過 4.4 m、主鏡 2.4 m）對不上，模型頁也沒有說明尺寸（2026-12-21 確認）。
+    - (B)（335 KB）：材質名稱是 `Wfirst-*` 與 `HST-*`。用主鏡校正（`Wfirst-innerMirror` 直徑 118 單位 = 2.4 m），全長只有約 8.4 m。
+    - (A)（2.55 MB）：節點叫 `afta2015-maintube`，看起來是 2015 年的 WFIRST-AFTA 構想。模型裡沒有主鏡可以校正；用全長 12.7 m 校正，長寬比約 1.7；NASA 的數字是 12.7 ÷ 4.4 ≈ 2.9，但兩個都是「超過」，只能當參考。形狀明顯不同：模型的太陽能板寬約 7.6 m。
+    - NASA 出了新版模型再加，用全長與主鏡交叉檢查。
   - Euclid：NASA 沒有。ESA 的 SciFleet 有附貼圖的模型，但下載頁讀不到授權。Euclid Consortium 的 STL 套件，搜尋摘要說限非商業使用；該網站的憑證錯誤，原文沒讀到。
-- 授權：3D Resources 標示 "free to download and use"，GitHub repo 寫 "free and without copyright"。依 NASA 的媒體使用準則，要標示 NASA 為來源，不能暗示 NASA 背書。NASA 的標誌不屬於公有領域，所以模型若帶標誌貼圖，要先確認。Voyager (A) 沒有貼圖；JWST (B) 與 Roman (B) 下載後再檢查。出處寫進 `<Credits>` 與 `public/models/CREDITS.md`。
+- 授權：3D Resources 標示 "free to download and use"，GitHub repo 寫 "free and without copyright"。依 NASA 的媒體使用準則，要標示 NASA 為來源，不能暗示 NASA 背書。NASA 的標誌不屬於公有領域，所以模型若帶標誌貼圖，要先確認。Voyager (A) 與 JWST (B) 都只有純色材質，沒有貼圖，所以沒有標誌的問題。出處寫進 `<Credits>` 與 `public/models/CREDITS.md`。
 
 **為什麼另開一個 render pass**
 
@@ -39,11 +42,11 @@
 
 **尺寸與姿態**
 
-- 尺寸：GLB 的單位不是公尺，要用公開的尺寸校正。Voyager (A) 的天線碗（材質 `VoyagerDish`）寬 0.1 單位，高增益天線直徑是 3.7 m（NASA 的 Voyager 太空船頁面），所以 1 單位 = 37 m，全長 0.337 單位約 12.5 m。JWST、Roman 下載後再量。
+- 尺寸：GLB 的單位不是公尺，要用公開的尺寸校正。Voyager (A) 的天線碗（材質 `VoyagerDish`）寬 0.1 單位，高增益天線直徑是 3.7 m（NASA 的 Voyager 太空船頁面），所以 1 單位 = 37 m，全長 0.337 單位約 12.5 m。
+  - JWST (B) 的單位接近公尺。遮陽罩最外層（材質 `JWST-FoilLayer5-PURPLEY`）的包圍盒是 19.58 × 12.09，NASA 給的遮陽罩是 21.197 m × 14.162 m，比例分別是 1.08 與 1.17。推測差距來自遮陽罩是斜的、有弧度：遮陽罩各層在 Y 方向就有 3–3.8 單位厚，斜放的面投影到座標軸上會變短。取 1 單位 = 1 m，誤差約一成。
 - 姿態：Horizons 沒有姿態資料，照公開的運作方式擺。
   - Voyager：NASA 的太空船頁面寫著，三軸穩定的姿態控制讓高增益天線對準地球。太陽感測器決定 pitch 與 yaw，老人星的星追蹤器決定 roll。模型的天線軸是 local +Y：天線碗在 Y 方向最薄，饋源在碗的 +Y 側，機身在 −Y 側。roll 先固定一個角度，算是示意。
-  - JWST：遮陽罩面向太陽，pitch 在 −5° 到 +45° 之間，0° 是太陽正照遮陽罩的熱姿態。roll 依觀測目標而定，示意。
-  - Roman：太陽能板兼遮陽罩全程面向太陽，pitch 在 54° 到 126° 之間（0° 是正對太陽）。roll 依觀測目標而定，示意。
+  - JWST：遮陽罩面向太陽，pitch 在 −5° 到 +45° 之間，0° 是太陽正照遮陽罩的熱姿態。模型的主鏡、儀器與頂端的反射鏡在 +Y 側，機身與太陽能板在 −Y 側，所以 local −Y 朝向太陽，取熱姿態。roll 依觀測目標而定，示意。
   - 原型裡模型沒有轉動，天線指向黃道北極，和地球方向差約 125°。
 
 **載入與光照**
