@@ -136,15 +136,16 @@ body {
   height: 18px;
 }
 
+/* Stacked above the timeline card, like .ui-scale above the share card: centered, it ran under
+   the timeline on windows narrower than about 1420px */
 .ui-credits {
   position: fixed;
-  bottom: 8px;
-  left: 50%;
+  right: 8px;
+  bottom: 58px;
   z-index: 10000;
   margin: 0;
   padding: 4px 8px;
   border-radius: 6px;
-  transform: translateX(-50%);
   background: rgb(15 18 28 / 60%);
   color: #9ca3af;
   font-size: 11px;

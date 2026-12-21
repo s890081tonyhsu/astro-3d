@@ -51,6 +51,11 @@
 
 **載入與光照**
 
-- 第一次近看時才載入（`useGLTF` 加上 `Suspense`），載入前照舊是光點。
-- 模型用 Draco 壓縮。drei 預設會從 Google 的 CDN 下載解碼器，改成把 three 附的解碼器（`examples/jsm/libs/draco/gltf/`）放進 `public/`，不依賴外部網站。
+- 第一次近看時才載入（R3F 的 `useLoader` 加上 `Suspense`），載入前照舊是光點。
+- 模型用 Draco 壓縮，解碼器用 three 附的 glTF 版：three 的 `DRACOLoader` 加上 `setDecoderPath(DRACO_GLTF_CONFIG)`。
+  - `DRACO_GLTF_CONFIG` 用 `new URL(..., import.meta.url)` 指向 three 自己的 `libs/draco/gltf/`。Vite 在 build 時把指到的檔案當成資源輸出，dev 時直接從 `node_modules` 提供。不連外部網站，repo 也不放副本，升級 three 時自動跟上。
+  - drei 的 `useGLTF` 用的是 three-stdlib 的 `DRACOLoader`，預設從 Google 的 CDN（gstatic，1.5.5 版）下載解碼器，所以不用 `useGLTF`，改用 `useLoader` 搭配 three 的 `GLTFLoader`。
+  - 實驗（2026-12-21）：dev 時 `DRACOLoader` 被預先打包進 `.vite/deps/`，網址仍指到 `node_modules/.pnpm/three@0.187.0/.../libs/draco/gltf/`，兩個模型都解開了，network 只出現這兩個解碼器檔。以 `/astro-3d/` 為 base 的 build 輸出了 `/astro-3d/assets/draco_wasm_wrapper-*.js` 這類網址；build 的網址還沒在瀏覽器實際載入過。
+  - 代價：three 列出的五個解碼器檔都會輸出，部署目錄多約 1.5 MB。瀏覽器只下載實際用到的 glTF 版兩個。
+  - 沒用 npm 上的解碼器套件：`draco3d` 與 `draco3dgltf` 只有 Node.js 版的 wrapper；`@loaders.gl/draco` 是另一套載入框架，解出來的不是 three 的 geometry。
 - Hud 的場景沒有主場景的燈。加一盞從太陽方向來的平行光，強度 3，和太陽的點光源（`decay={0}`）一樣亮；環境光也和主場景一樣是 0.05。
