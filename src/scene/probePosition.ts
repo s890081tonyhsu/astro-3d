@@ -1,6 +1,7 @@
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
 import { encounterWeight } from "@/astro/probes";
+import { assertJulianDate } from "@/astro/time";
 
 import type { Position } from "@/astro/kepler";
 import type { Encounter } from "@/astro/probes";
@@ -44,5 +45,38 @@ export function sampleProbe(samplers: ProbeSamplers, jd: JulianDate, out: Positi
   out[1] = (1 - w) * cruiseOut[1] + w * (planetAu[1] * AU_KM + relOut[1]);
   out[2] = (1 - w) * cruiseOut[2] + w * (planetAu[2] * AU_KM + relOut[2]);
 
+  return true;
+}
+
+/** Days back along the path that directionBehind compares against: a day of a probe's travel. */
+export const BEHIND_DAYS = 1;
+
+const nowScratch: Position = [0, 0, 0];
+const thenScratch: Position = [0, 0, 0];
+
+/**
+ * Unit vector, in the samplers' ecliptic frame, from the probe's shown position at `jd` to where it
+ * was BEHIND_DAYS earlier: the way its drawn path leaves it, back toward where it came from.
+ * Returns false when either sample is missing, as sampleProbe does, or when the two coincide and
+ * give no direction.
+ */
+export function directionBehind(samplers: ProbeSamplers, jd: JulianDate, out: Position): boolean {
+  if (!sampleProbe(samplers, jd, nowScratch)) return false;
+
+  const thenJd = jd - BEHIND_DAYS;
+  assertJulianDate(thenJd);
+  if (!sampleProbe(samplers, thenJd, thenScratch)) return false;
+
+  const dx = thenScratch[0] - nowScratch[0];
+  const dy = thenScratch[1] - nowScratch[1];
+  const dz = thenScratch[2] - nowScratch[2];
+
+  const lenSq = dx * dx + dy * dy + dz * dz;
+  if (!Number.isFinite(lenSq) || lenSq <= 0) return false;
+
+  const invLen = 1 / Math.sqrt(lenSq);
+  out[0] = dx * invLen;
+  out[1] = dy * invLen;
+  out[2] = dz * invLen;
   return true;
 }

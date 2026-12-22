@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AU_KM } from "@/astro/constants";
 import { getPlanetPosition } from "@/astro/kepler";
 import { assertJulianDate } from "@/astro/time";
-import { sampleProbe } from "@/scene/probePosition";
+import { BEHIND_DAYS, directionBehind, sampleProbe } from "@/scene/probePosition";
 
 import type { Planet } from "@/astro/elements";
 import type { Position } from "@/astro/kepler";
@@ -175,5 +175,84 @@ describe("sampleProbe", () => {
     const encounterJd = 2000;
     assertJulianDate(encounterJd);
     expect(sampleProbe(missingRelSamplers, encounterJd, out)).toBe(false);
+  });
+});
+
+function makeLinearSamplers(
+  launchJd: number,
+  endJd: number,
+  velocityPerDay: Position,
+): ProbeSamplers {
+  const cruise: Sampler = (jd: number, out: Position): boolean => {
+    if (jd < launchJd || jd > endJd) return false;
+
+    const dt = jd - launchJd;
+    out[0] = velocityPerDay[0] * dt;
+    out[1] = velocityPerDay[1] * dt;
+    out[2] = velocityPerDay[2] * dt;
+    return true;
+  };
+
+  return { cruise, encounters: [] };
+}
+
+describe("directionBehind", () => {
+  function expectCloseTo(actual: Position, expected: Position, tol = 1e-6) {
+    expect(Math.abs(actual[0] - expected[0])).toBeLessThanOrEqual(tol);
+    expect(Math.abs(actual[1] - expected[1])).toBeLessThanOrEqual(tol);
+    expect(Math.abs(actual[2] - expected[2])).toBeLessThanOrEqual(tol);
+  }
+
+  it("points from the position now back to the position BEHIND_DAYS earlier", () => {
+    const samplers = makeLinearSamplers(100, 200, [3, -4, 0]);
+    const out: Position = [0, 0, 0];
+
+    const jd = 150;
+    assertJulianDate(jd);
+    const ok = directionBehind(samplers, jd, out);
+
+    expect(ok).toBe(true);
+    expectCloseTo(out, [-0.6, 0.8, 0]);
+  });
+
+  it("returns a unit vector", () => {
+    const samplers = makeLinearSamplers(100, 200, [1.2, -3.4, 5.6]);
+    const out: Position = [0, 0, 0];
+
+    const jd = 160;
+    assertJulianDate(jd);
+    const ok = directionBehind(samplers, jd, out);
+
+    expect(ok).toBe(true);
+    const len = Math.hypot(out[0], out[1], out[2]);
+    expect(len).toBeCloseTo(1, 6);
+  });
+
+  it("returns false when the earlier sample is missing, just after launch", () => {
+    const launchJd = 100;
+    const samplers = makeLinearSamplers(launchJd, 200, [1, 0, 0]);
+    const sentinel: Position = [9, 9, 9];
+    const out: Position = [...sentinel];
+
+    const jd = launchJd + BEHIND_DAYS * 0.5;
+    assertJulianDate(jd);
+    const ok = directionBehind(samplers, jd, out);
+
+    expect(ok).toBe(false);
+    expect(out).toEqual(sentinel);
+  });
+
+  it("returns false when the sample now is missing", () => {
+    const endJd = 200;
+    const samplers = makeLinearSamplers(100, endJd, [1, 0, 0]);
+    const sentinel: Position = [9, 9, 9];
+    const out: Position = [...sentinel];
+
+    const jd = endJd + BEHIND_DAYS * 0.5;
+    assertJulianDate(jd);
+    const ok = directionBehind(samplers, jd, out);
+
+    expect(ok).toBe(false);
+    expect(out).toEqual(sentinel);
   });
 });

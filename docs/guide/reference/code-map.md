@@ -61,7 +61,7 @@ src/
             constants.ts  lens.ts  orientation.ts  planetShadow.ts  ringShadow.ts  ringUv.ts  textures.ts
             units.ts  systemScale.ts  MoonSystem.tsx  SmallBodies.tsx  BodyPoint.tsx  ephemerisCache.ts
             visibility.ts  Probes.tsx  probePosition.ts  ProbePaths.tsx  LagrangeCraft.tsx
-            LagrangeTrails.tsx  trailReach.ts  StarBackground.tsx  CloseUpModel.tsx  closeUp.ts
+            LagrangeTrails.tsx  StarBackground.tsx  CloseUpModel.tsx  closeUp.ts
             shaders/  inject.ts  sun_local_*.glsl  ring_shadow_*.glsl  planet_shadow_*.glsl
   ui/       Labels/  Timeline/  ScaleToggle/  DisplayOptions/  SpacecraftList/  ShareButton/  Credits/  InfoPanel/
             bodyNames.ts

@@ -85,3 +85,42 @@ export function pointAlong(
   worldMatrix.multiply(localMatrix);
   return out.setFromRotationMatrix(worldMatrix);
 }
+
+const sideScratch = new Vector3();
+const fallbackAxisScratch = new Vector3();
+
+/**
+ * `current` turned to exactly `angle` (radians) from `axis`, staying on `current`'s side of it as
+ * far as it can. Both are unit vectors. The camera's direction from a spacecraft it flies to.
+ */
+export function directionAtAngle(
+  current: Vector3,
+  axis: Vector3,
+  angle: number,
+  out: Vector3,
+): Vector3 {
+  const dot = Math.max(-1, Math.min(1, current.dot(axis)));
+
+  sideScratch.copy(current).addScaledVector(axis, -dot);
+  const perpLenSq = sideScratch.lengthSq();
+
+  if (perpLenSq < 1e-12) {
+    // Collinear with axis (aligned or anti-parallel): plane is undefined,
+    // pick an arbitrary unit side.
+    if (Math.abs(axis.y) < 0.9) {
+      fallbackAxisScratch.set(0, 1, 0);
+    } else {
+      fallbackAxisScratch.set(1, 0, 0);
+    }
+
+    sideScratch.crossVectors(axis, fallbackAxisScratch).normalize();
+  } else {
+    sideScratch.multiplyScalar(1 / Math.sqrt(perpLenSq));
+  }
+
+  const cosAngle = Math.cos(angle);
+  const sinAngle = Math.sin(angle);
+
+  out.copy(axis).multiplyScalar(cosAngle).addScaledVector(sideScratch, sinAngle);
+  return out.normalize();
+}

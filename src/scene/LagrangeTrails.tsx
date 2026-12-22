@@ -19,7 +19,6 @@ import type { LagrangeCraft } from "@/astro/lagrange";
 import type { JulianDate } from "@/astro/time";
 
 import { FOCUS_TRACK_COLOR, PROBE_PATH_COLOR } from "./constants";
-import { TRAIL_REACH_KM } from "./trailReach";
 import { kmToWorld } from "./units";
 
 /** Days of trail behind each spacecraft: about one halo orbit. */
@@ -34,29 +33,19 @@ const SEGMENT_FLOATS = 6;
 /** Placeholder points that size each Line's buffer; drei copies them. */
 const INITIAL_POINTS = Array.from({ length: TRAIL_POINTS }, () => [0, 0, 0] as const);
 
-/** Scratch positions (km), reused. */
+/** Scratch position (km), reused. */
 const offset: Position = [0, 0, 0];
-const head: Position = [0, 0, 0];
 
-/**
- * Writes `craft`'s trail at `jd` into `attr` and its reach into TRAIL_REACH_KM; returns how many
- * points it has.
- */
+/** Writes `craft`'s trail at `jd` into `attr`; returns how many points it has. */
 function draw(craft: LagrangeCraft, jd: JulianDate, attr: InterleavedBufferAttribute): number {
   const array = attr.data.array;
   let count = 0;
-  let reach = 0;
   for (; count < TRAIL_POINTS; count++) {
     const t = jd - count * LAGRANGE_STEP;
     assertJulianDate(t);
     if (!LAGRANGE_SAMPLERS[craft](t, offset)) break;
 
     toRotatingFrame(offset, getPlanetPosition("earth", t), offset);
-    if (count === 0) [head[0], head[1], head[2]] = offset;
-    reach = Math.max(
-      reach,
-      Math.hypot(offset[0] - head[0], offset[1] - head[1], offset[2] - head[2]),
-    );
 
     // Point `count` starts segment `count` and ends the one before it.
     for (let axis = 0; axis < 3; axis++) {
@@ -66,7 +55,6 @@ function draw(craft: LagrangeCraft, jd: JulianDate, attr: InterleavedBufferAttri
     }
   }
 
-  TRAIL_REACH_KM[craft] = reach;
   attr.data.needsUpdate = true;
   return count;
 }
@@ -88,14 +76,16 @@ function LagrangeTrail({ craft, visible }: { craft: LagrangeCraft; visible: bool
     if (!visible || !line || !(attr instanceof InterleavedBufferAttribute)) return;
 
     const { jd, shown, focus, closeUp } = useStore.getState();
+    line.visible = isShown(craft, "track", shown, focus, closeUp);
+    if (!line.visible) return;
+
     const loads = loadCount();
     if (drawn.current.jd !== jd || drawn.current.loads !== loads) {
       const points = draw(craft, jd, attr);
       drawn.current = { jd, loads, points };
       line.geometry.instanceCount = Math.max(points - 1, 0);
     }
-    // Drawn even while toggled off, so the reach is ready for the camera once the craft is focused.
-    line.visible = drawn.current.points > 1 && isShown(craft, "track", shown, focus, closeUp);
+    line.visible = drawn.current.points > 1;
   });
 
   return (

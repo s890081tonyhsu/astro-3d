@@ -5,18 +5,23 @@ import { MathUtils, Mesh, PerspectiveCamera, Quaternion, Vector3 } from "three";
 
 import type { Object3D } from "three";
 
+import { DEG_TO_RAD } from "@/astro/constants";
 import { elements } from "@/astro/elements";
 import { isLagrangeCraft } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT, MOON_SEMI_MAJOR_KM, MOONS_OF } from "@/astro/moons";
-import { encounterWeight, isProbe, PROBE_RECORDS } from "@/astro/probes";
+import { isProbe } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
-import { AU_M, hasModel, LIT_VIEW_ANGLE, litViewDirection, MODELS } from "@/scene/closeUp";
+import { AU_M, hasModel, LIT_VIEW_ANGLE, MODELS } from "@/scene/closeUp";
+import { PROBE_SAMPLERS } from "@/scene/ephemerisCache";
 import { focusDistance } from "@/scene/lens";
-import { TRAIL_REACH_KM } from "@/scene/trailReach";
+import { directionAtAngle } from "@/scene/orientation";
+import { directionBehind } from "@/scene/probePosition";
 import { kmToWorld } from "@/scene/units";
 import { useStore } from "@/state/store";
 
 import type { Body } from "@/astro/bodies";
+import type { Position } from "@/astro/kepler";
+import type { JulianDate } from "@/astro/time";
 import type { ScaleMode } from "@/state/store";
 
 const { ACTION } = CameraControlsImpl;
@@ -37,6 +42,28 @@ const MIN_DISTANCE_RADII = 1.2;
  * camera, and big enough on screen to be worth the view.
  */
 const MAX_DISTANCE_RADII = 10;
+
+/**
+ * Radius a focused spacecraft frames around itself, in km: 500–850 km away at a 65° diagonal view,
+ * by the window's shape, where even JWST is far under a pixel, so the spacecraft stays a point. Fixed rather than
+ * fitted to anything nearby: what leads back to the Solar System is the spacecraft's own path or
+ * trail. Comfortably past the near plane (1e-6 au, 150 km) at any view the fov slider allows.
+ */
+const SPACECRAFT_FRAME_KM = 100;
+
+/**
+ * Closest the wheel may bring the camera to a focused spacecraft, in km. Inside the near plane
+ * (150 km) its point is clipped, and below a meter the camera's position, some 170 au from the
+ * origin, rounds to steps of millimeters, so the label jumps about.
+ */
+const SPACECRAFT_MIN_KM = 200;
+
+/**
+ * Angle between a probe's path behind it and the camera, as seen from the probe, that a focus
+ * flies in at. From the overview the camera starts close to the Sun–probe line, and a probe
+ * leaving the Solar System runs nearly along it, so its path would shrink to a point.
+ */
+const PATH_VIEW_ANGLE = 90 * DEG_TO_RAD;
 
 /** Radius the overview frames around the Sun, in au: Jupiter's whole orbit. */
 const OVERVIEW_RADIUS = elements.jupiter.a * (1 + elements.jupiter.e);
@@ -59,6 +86,11 @@ type Flight = {
   turnRotation: Quaternion;
   /** Share of turnRotation applied so far, eased to 1; 1 from the start when nothing turns. */
   turn: number;
+  /**
+   * Whether the flight still has to swing off a probe's path once the path is known: its data may
+   * load mid-flight, when the probe is focused from a list while the probes are toggled off.
+   */
+  awaitsPathTurn: boolean;
   /** ln of the camera–planet distance, distance in au. */
   logDistance: number;
   /** ln of the final distance, at which the planet spans FOCUS_FILL of the view, in au. */
@@ -84,12 +116,15 @@ function worldRadius(mesh: Mesh): number {
 type Framing = {
   /** World radius that ends up spanning FOCUS_FILL of the view. */
   radius: number;
-  /** Radius of the body's own sphere; 0 for a moon's point. Floors and slows the wheel. */
+  /**
+   * Radius of the body's own sphere; 0 for a moon's point, and for a spacecraft the stand-in that
+   * floors the wheel at SPACECRAFT_MIN_KM. Floors and slows the wheel.
+   */
   surface: number;
 };
 
 const scratch = new Vector3();
-const anchorPosition = new Vector3();
+const sunPosition = new Vector3();
 
 /**
  * The Sun or a planet frames its own sphere, except that in the true scale a planet with moons
@@ -98,13 +133,9 @@ const anchorPosition = new Vector3();
  * semi-major axis, not the current separation: a focus from a shared link begins before the
  * moon's data loads, when the point still sits on the planet. A small body frames its distance to
  * the Sun plus the Sun's radius, keeping the Sun in view; that distance has no constant stand-in
- * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame. A probe does the same, except
- * that during a launch or flyby (encounterWeight > 0) it frames its distance to that planet plus
- * the planet's radius, so the planet stays in view instead of the Sun. A Lagrange-point spacecraft
- * frames its trail, so the halo orbit fills the view; until the trail has a second point (its data
- * loads, or the spacecraft has just launched), it frames Earth the way a probe in a launch does.
- * In close-up a spacecraft frames its model at true size, which is also the surface the wheel
- * stops short of.
+ * (Halley's runs 0.59–35 au), so the fly-in re-reads it every frame. A spacecraft frames
+ * SPACECRAFT_FRAME_KM, and in close-up its model at true size, which is also the surface the
+ * wheel stops short of.
  */
 function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMode): Framing {
   if (useStore.getState().closeUp && hasModel(focus)) {
@@ -112,26 +143,19 @@ function framing(scene: Object3D, focus: Body, object: Object3D, scale: ScaleMod
     return { radius, surface: radius };
   }
 
-  if (isLagrangeCraft(focus) && TRAIL_REACH_KM[focus] > 0) {
-    // Earth's moon-system scale k, the only scale above the spacecraft's point.
-    const k = object.parent?.getWorldScale(scratch).x ?? 1;
-    return { radius: kmToWorld(TRAIL_REACH_KM[focus]) * k, surface: 0 };
+  if (isProbe(focus) || isLagrangeCraft(focus)) {
+    return {
+      radius: kmToWorld(SPACECRAFT_FRAME_KM),
+      surface: kmToWorld(SPACECRAFT_MIN_KM) / MIN_DISTANCE_RADII,
+    };
   }
 
-  if (isSmallBody(focus) || isProbe(focus) || isLagrangeCraft(focus)) {
-    const { jd } = useStore.getState();
-    const encounter = isProbe(focus)
-      ? PROBE_RECORDS[focus].encounters.find((candidate) => encounterWeight(candidate, jd) > 0)
-      : undefined;
-    const anchor = scene.getObjectByName(
-      isLagrangeCraft(focus) ? "earth" : (encounter?.planet ?? "sun"),
-    );
-    if (!(anchor instanceof Mesh)) return { radius: 0, surface: 0 };
+  if (isSmallBody(focus)) {
+    const sun = scene.getObjectByName("sun");
+    if (!(sun instanceof Mesh)) return { radius: 0, surface: 0 };
 
-    const distance = object
-      .getWorldPosition(scratch)
-      .distanceTo(anchor.getWorldPosition(anchorPosition));
-    return { radius: distance + worldRadius(anchor), surface: 0 };
+    const distance = object.getWorldPosition(scratch).distanceTo(sun.getWorldPosition(sunPosition));
+    return { radius: distance + worldRadius(sun), surface: 0 };
   }
 
   if (isMoon(focus)) {
@@ -174,6 +198,7 @@ function startFlight(controls: CameraControlsImpl, planet: Vector3, endDistance:
     directionStart: direction.clone(),
     turnRotation: new Quaternion(),
     turn: 1,
+    awaitsPathTurn: false,
     logDistance,
     logDistanceEnd,
     lookOffset,
@@ -188,7 +213,8 @@ function turnFlight(flight: Flight, directionEnd: Vector3) {
 
 /**
  * Locks the controls for a fly-in to `object` and returns its starting state, plus the surface
- * radius the follow uses once it arrives. Close-up also swings round to the model's sunlit side.
+ * radius the follow uses once it arrives. Close-up also swings round to the model's sunlit side,
+ * and a probe off its own path (turnOffPath).
  */
 function beginFocus(
   controls: CameraControlsImpl,
@@ -209,9 +235,28 @@ function beginFocus(
   if (closeUp && hasModel(focus)) {
     // The Sun sits at the world origin.
     const toSun = position.clone().negate().normalize();
-    turnFlight(flight, litViewDirection(flight.direction, toSun, LIT_VIEW_ANGLE, new Vector3()));
+    turnFlight(flight, directionAtAngle(flight.direction, toSun, LIT_VIEW_ANGLE, new Vector3()));
+  } else if (isProbe(focus)) {
+    flight.awaitsPathTurn = true;
   }
   return { flight, surface };
+}
+
+const behind: Position = [0, 0, 0];
+
+/**
+ * Makes `flight` swing round to PATH_VIEW_ANGLE off the path behind `probe` (its point), once the
+ * path's data is there; until then it keeps waiting.
+ */
+function turnOffPath(flight: Flight, probe: Object3D, jd: JulianDate) {
+  if (!isProbe(probe.name) || !directionBehind(PROBE_SAMPLERS[probe.name], jd, behind)) return;
+
+  // The samplers' ecliptic frame into the scene's: the frame of the probe's parent.
+  const axis = new Vector3(...behind).transformDirection(
+    probe.parent?.matrixWorld ?? probe.matrixWorld,
+  );
+  turnFlight(flight, directionAtAngle(flight.directionStart, axis, PATH_VIEW_ANGLE, new Vector3()));
+  flight.awaitsPathTurn = false;
 }
 
 /** Camera distance at which `radius` spans FOCUS_FILL of the view. */
@@ -348,11 +393,12 @@ export function CameraRig() {
     if (flight.current) {
       // A small body's or probe's data can arrive mid-flight and move its point, so aim at the
       // framing as it is now; for every other body it is constant.
-      const { focus: current, scale: mode } = useStore.getState();
+      const { focus: current, scale: mode, jd } = useStore.getState();
       if (current !== "overview" && state.camera instanceof PerspectiveCamera) {
         const { radius } = framing(scene, current, target.current, mode);
         flight.current.logDistanceEnd = Math.log(endDistance(state.camera, radius));
       }
+      if (flight.current.awaitsPathTurn) turnOffPath(flight.current, target.current, jd);
 
       const arrived = stepFlight(flight.current, delta);
       const { direction, logDistance, lookOffset } = flight.current;

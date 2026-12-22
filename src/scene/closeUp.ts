@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import type { Vector3 } from "three";
 
 import { AU_KM, DEG_TO_RAD } from "@/astro/constants";
 
@@ -86,43 +86,3 @@ export function cameraOffsetMeters(camera: Vector3, craft: Vector3, out: Vector3
  * flies in at: the lit side, from an angle that shows the model's shape.
  */
 export const LIT_VIEW_ANGLE = 45 * DEG_TO_RAD;
-
-const sideScratch = new Vector3();
-const fallbackAxisScratch = new Vector3();
-
-/**
- * The direction from a spacecraft to the close-up camera: `current` turned to an angle of
- * `angle` (radians) from `toSun`, staying on `current`'s side as much as possible. Both
- * directions are unit vectors.
- */
-export function litViewDirection(
-  current: Vector3,
-  toSun: Vector3,
-  angle: number,
-  out: Vector3,
-): Vector3 {
-  const dot = Math.max(-1, Math.min(1, current.dot(toSun)));
-
-  sideScratch.copy(current).addScaledVector(toSun, -dot);
-  const perpLenSq = sideScratch.lengthSq();
-
-  if (perpLenSq < 1e-12) {
-    // Collinear with toSun (aligned or anti-parallel): plane is undefined,
-    // pick an arbitrary unit side.
-    if (Math.abs(toSun.y) < 0.9) {
-      fallbackAxisScratch.set(0, 1, 0);
-    } else {
-      fallbackAxisScratch.set(1, 0, 0);
-    }
-
-    sideScratch.crossVectors(toSun, fallbackAxisScratch).normalize();
-  } else {
-    sideScratch.multiplyScalar(1 / Math.sqrt(perpLenSq));
-  }
-
-  const cosMax = Math.cos(angle);
-  const sinMax = Math.sin(angle);
-
-  out.copy(toSun).multiplyScalar(cosMax).addScaledVector(sideScratch, sinMax);
-  return out.normalize();
-}

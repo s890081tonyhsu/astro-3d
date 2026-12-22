@@ -7,6 +7,7 @@ import { assertJulianDate } from "@/astro/time";
 import {
   applySpin,
   bodyQuaternion,
+  directionAtAngle,
   ECLIPTIC_TO_Y_UP,
   pointAlong,
   STAR_MAP_ROTATION,
@@ -163,5 +164,75 @@ describe("pointAlong", () => {
 
     expect(returned).toBe(out);
     expectVecClose(VOYAGER_AXIS.clone().applyQuaternion(out), direction);
+  });
+});
+
+const ANGLE = 45 * DEG_TO_RAD;
+
+describe("directionAtAngle", () => {
+  function expectTurnedToAngle(current: Vector3, axis: Vector3, out: Vector3) {
+    expect(out.angleTo(axis)).toBeCloseTo(ANGLE, 5);
+    expect(out.length()).toBeCloseTo(1, 5);
+
+    const normal = new Vector3().crossVectors(current, axis);
+    expect(Math.abs(out.dot(normal))).toBeLessThanOrEqual(1e-6);
+
+    const expectedDelta = Math.abs(current.angleTo(axis) - ANGLE);
+    expect(out.angleTo(current)).toBeCloseTo(expectedDelta, 5);
+  }
+
+  it("turns a nearer direction out to exactly the angle, on its own side of the axis", () => {
+    const axis = new Vector3(1, 0, 0).normalize();
+    const initialAngle = ANGLE * 0.5;
+    const current = new Vector3(Math.cos(initialAngle), Math.sin(initialAngle), 0).normalize();
+    const out = new Vector3();
+
+    directionAtAngle(current, axis, ANGLE, out);
+
+    expectTurnedToAngle(current, axis, out);
+  });
+
+  it("turns a farther direction to exactly the angle, on its own side of the axis", () => {
+    const axis = new Vector3(0, 1, 0).normalize();
+    const initialAngle = ANGLE + 0.6;
+    const current = new Vector3(Math.sin(initialAngle), Math.cos(initialAngle), 0).normalize();
+    const out = new Vector3();
+
+    directionAtAngle(current, axis, ANGLE, out);
+
+    expectTurnedToAngle(current, axis, out);
+  });
+
+  it("turns a direction straight against the axis to the angle from it", () => {
+    const axis = new Vector3(0, 0, 1).normalize();
+    const current = axis.clone().negate();
+    const out = new Vector3();
+
+    directionAtAngle(current, axis, ANGLE, out);
+
+    expect(out.angleTo(axis)).toBeCloseTo(ANGLE, 5);
+    expect(out.length()).toBeCloseTo(1, 5);
+  });
+
+  it("turns a direction straight along the axis to the angle from it", () => {
+    const axis = new Vector3(0, 0, 1).normalize();
+    const current = axis.clone();
+    const out = new Vector3();
+
+    directionAtAngle(current, axis, ANGLE, out);
+
+    expect(out.angleTo(axis)).toBeCloseTo(ANGLE, 5);
+    expect(out.length()).toBeCloseTo(1, 5);
+  });
+
+  it("writes into out and returns it", () => {
+    const axis = new Vector3(1, 0, 0).normalize();
+    const current = new Vector3(-0.4, 0.916515138991168, 0).normalize();
+    const out = new Vector3(0, 0, 0);
+
+    const returned = directionAtAngle(current, axis, ANGLE, out);
+
+    expect(returned).toBe(out);
+    expect(out.angleTo(axis)).toBeCloseTo(ANGLE, 5);
   });
 });
