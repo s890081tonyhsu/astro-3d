@@ -4,9 +4,9 @@ import { useShallow } from "zustand/react/shallow";
 import { AU_KM } from "@/astro/constants";
 import { toSpherical } from "@/astro/frames";
 import { getPlanetPosition } from "@/astro/kepler";
-import { isLagrangeCraft } from "@/astro/lagrange";
+import { isLagrangeCraft, LAGRANGE_RECORDS } from "@/astro/lagrange";
 import { isMoon, MOON_PARENT } from "@/astro/moons";
-import { isProbe } from "@/astro/probes";
+import { hasDataAt, isProbe, PROBE_RECORDS } from "@/astro/probes";
 import { isSmallBody } from "@/astro/smallBodies";
 import { hasModel } from "@/scene/closeUp";
 import {
@@ -24,6 +24,7 @@ import { BODY_NAME, wikiUrl } from "@/ui/bodyNames";
 import type { Body } from "@/astro/bodies";
 import type { Position } from "@/astro/kepler";
 import type { JulianDate } from "@/astro/time";
+import type { ModelCraft } from "@/scene/closeUp";
 
 type Props = {
   className?: string;
@@ -81,12 +82,17 @@ const toggleCloseUp = () => {
   setCloseUp(!closeUp);
 };
 
-/** Flies up to the spacecraft's model at true size, and back to its usual framing. */
-function CloseUpButton() {
+/**
+ * Flies up to the spacecraft's model at true size, and back to its usual framing. Disabled outside
+ * the spacecraft's data, where the model hides with its point; leaving stays possible.
+ */
+function CloseUpButton({ craft }: { craft: ModelCraft }) {
   const closeUp = useStore((store) => store.closeUp);
+  const record = isProbe(craft) ? PROBE_RECORDS[craft] : LAGRANGE_RECORDS[craft];
+  const available = useStore((store) => hasDataAt(record, store.jd));
 
   return (
-    <button type="button" onClick={toggleCloseUp}>
+    <button type="button" onClick={toggleCloseUp} disabled={!closeUp && !available}>
       {closeUp ? "離開近看" : "近看"}
     </button>
   );
@@ -113,7 +119,7 @@ function BodyInfo({ body, className }: { body: Body; className?: string }) {
       <a href={wikiUrl(body)} target="_blank" rel="noreferrer">
         維基百科
       </a>
-      {hasModel(body) && <CloseUpButton />}
+      {hasModel(body) && <CloseUpButton craft={body} />}
     </section>
   );
 }
