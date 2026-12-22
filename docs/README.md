@@ -33,7 +33,7 @@ Dec 5, 2026 · @Tony
 
 - [座標、時間與尺度](guide/explanation/rendering.md)：黃道座標轉 three.js、時間標準、示意與真實比例、最小畫面尺寸、鏡頭（含太空船的聚焦距離與路徑轉向）、貼圖、土星環、自轉軸與自轉、星空背景。改 `astro/`、`Planet`、`Sun`、鏡頭或星空前讀。
 - [技術架構](guide/explanation/architecture.md)：四層分工與每幀的資料流。新增元件或決定程式放哪一層時讀。
-- [介面](guide/explanation/ui.md)：資訊面板的內容、分享連結的格式與邊界檢查，顯示選項（標籤長短、可隱藏的元素），以及太空船快捷區。改 `InfoPanel`、`shareUrl`、左下角的按鈕或標籤時讀。
+- [介面](guide/explanation/ui.md)：資訊面板的內容、分享連結的格式與邊界檢查，顯示選項（標籤長短、可隱藏的元素），太空船快捷區，以及窄視窗的版面（卡片收合、出處換行）。改 `InfoPanel`、`shareUrl`、左下角的按鈕、標籤或版面時讀。
 - [衛星](guide/explanation/moons.md)：月球與伽利略衛星的資料、示意比例下的衛星系統、聚焦與標籤。改 `MoonSystem` 或衛星資料時讀。
 - [小天體](guide/explanation/small-bodies.md)：冥王星、穀神星、哈雷彗星的資料、聚焦與密切橢圓軌道。改 `SmallBodies` 或 `OrbitLine` 時讀。
 - [拉格朗日點的太空船](guide/explanation/lagrange.md)：JWST、Euclid、Roman、SOHO 的選擇、資料、步長實驗、場景裡何時顯示，以及軌跡為什麼用太陽–地球旋轉座標。改拉格朗日點的程式或資料前讀。

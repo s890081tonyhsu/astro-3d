@@ -78,6 +78,22 @@ body {
   gap: 4px;
 }
 
+/* The notice takes its own line; the toggle sits at the right end of the scale buttons */
+.scale-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: 4px;
+}
+
+.scale-row p {
+  flex-basis: 100%;
+}
+
+.scale-row > button {
+  margin-left: auto;
+}
+
 .spacecraft-group {
   display: flex;
   flex-direction: column;
@@ -187,6 +203,20 @@ body {
 
 .ui-credits a {
   color: inherit;
+}
+
+/* Below this width the credits ran under the options card (420px with full names, credits 474px):
+   each takes half the bottom edge, and the credits wrap. OptionsCard's NARROW_QUERY uses the same
+   width */
+@media (max-width: 919px) {
+  .ui-scale,
+  .ui-credits {
+    max-width: calc(50vw - 12px);
+  }
+
+  .ui-credits {
+    white-space: normal;
+  }
 }
 
 .ui-info {

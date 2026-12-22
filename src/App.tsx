@@ -21,12 +21,10 @@ import { Sun } from "@/scene/Sun";
 import { TimeTicker } from "@/scene/TimeTicker";
 import { FOCUS_TARGETS, useStore } from "@/state/store";
 import { Credits } from "@/ui/Credits";
-import { DisplayOptions } from "@/ui/DisplayOptions";
 import { InfoPanel } from "@/ui/InfoPanel";
 import { Labels } from "@/ui/Labels";
-import { ScaleToggle } from "@/ui/ScaleToggle";
+import { OptionsCard } from "@/ui/OptionsCard";
 import { ShareButton } from "@/ui/ShareButton";
-import { SpacecraftList } from "@/ui/SpacecraftList";
 import { Timeline } from "@/ui/Timeline";
 
 import type { FocusTarget } from "@/state/store";
@@ -109,11 +107,7 @@ export default function App() {
       <Labels className="ui-labels" />
       <InfoPanel className="ui-info" />
       <Timeline className="ui-timeline" />
-      <div className="ui-scale">
-        <ScaleToggle />
-        <DisplayOptions />
-        <SpacecraftList />
-      </div>
+      <OptionsCard className="ui-scale" />
       <ShareButton className="ui-share" />
       <Credits className="ui-credits" />
     </>
