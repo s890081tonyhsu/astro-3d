@@ -16,7 +16,7 @@ import { useStore } from "@/state/store";
 import type { Position } from "@/astro/kepler";
 import type { Probe } from "@/astro/probes";
 
-import { FOCUS_TRACK_COLOR, PROBE_PATH_COLOR } from "./constants";
+import { FOCUS_TRACK_COLOR, PROBE_PATH_COLOR, SPACECRAFT_TRACK_OPACITY } from "./constants";
 import { kmToWorld } from "./units";
 
 /**
@@ -159,6 +159,8 @@ function ProbePath({ probe }: { probe: Probe }) {
       frustumCulled={false}
       color={focused ? FOCUS_TRACK_COLOR : PROBE_PATH_COLOR}
       lineWidth={1}
+      transparent
+      opacity={focused ? 1 : SPACECRAFT_TRACK_OPACITY}
       depthTest={false}
       renderOrder={1}
     />

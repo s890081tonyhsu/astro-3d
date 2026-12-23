@@ -24,3 +24,15 @@ export const PROBE_PATH_COLOR = "#4f9fe0";
 
 /** Color of the focused body's orbit or path, apart from the gray orbits and blue paths. */
 export const FOCUS_TRACK_COLOR = "#f5c542";
+
+/**
+ * Opacity of an unfocused small body's orbit: the planets' orbits, in the same gray, stay the
+ * overview's structure. Picked from screenshots; see docs/project/roadmap.md item 11.
+ */
+export const SMALL_BODY_ORBIT_OPACITY = 0.35;
+
+/**
+ * Opacity of an unfocused probe path or Lagrange trail: above a small body's orbit's, since it is
+ * the line that leads back to the Solar System.
+ */
+export const SPACECRAFT_TRACK_OPACITY = 0.6;
